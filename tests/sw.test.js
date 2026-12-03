@@ -55,4 +55,19 @@ ok('it never answers for other sites, other methods or the tests folder', () => 
   listeners.fetch(ev('GET', 'https://example.test/flow/', 'navigate'));
   assert.strictEqual(answered, 2);
 });
-console.log('sw tests passed');
+(async () => {
+  // online, only Flow's own page is saved as "the page": opening another tool in a folder must not take its place
+  const saved = [], on = {};
+  const self2 = { registration: { scope: 'https://example.test/flow/' }, addEventListener: (n, f) => { on[n] = f; }, location: { origin: 'https://example.test' } };
+  const cache = { match: async () => undefined, put: async (k) => { saved.push(typeof k === 'string' ? k : k.url); }, keys: async () => [], delete: async () => true };
+  new Function('self', 'caches', 'fetch', code)(self2, { open: async () => cache, keys: async () => [] }, async () => ({ ok: true, type: 'basic', clone() { return this; } }));
+  const visit = async (url) => { let p; on.fetch({ request: { method: 'GET', url, mode: 'navigate', headers: new Map() }, respondWith: (x) => { p = x; }, waitUntil: () => {} }); await p; };
+  await visit('https://example.test/flow/cards/');
+  await visit('https://example.test/flow/cards/index.html');
+  assert.deepStrictEqual(saved, []);
+  await visit('https://example.test/flow/?from=reminder');
+  await visit('https://example.test/flow/index.html');
+  assert.deepStrictEqual(saved, ['https://example.test/flow/index.html', 'https://example.test/flow/index.html']);
+  console.log('ok  a tool in a folder is never saved over Flow\'s own page');
+  console.log('sw tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });

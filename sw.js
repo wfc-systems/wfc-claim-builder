@@ -56,7 +56,7 @@ const OFFLINE = '<!doctype html><meta charset="utf-8"><meta name="viewport" cont
 async function page(req) {
   const shell = await caches.open(SHELL);
   const path = new URL(req.url).pathname;
-  const isApp = /\/(?:index\.html)?$/.test(path);
+  const isApp = path === here.pathname || path === here.pathname + 'index.html';      // only Flow's own page: another tool in a folder must never be saved over it
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 5000);       // bad signal: after 5 s use the saved page
   try {
     const res = await fetch(req, { signal: ctl.signal });
