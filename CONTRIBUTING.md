@@ -2,15 +2,18 @@
 
 Read this first, and give it to your AI coding assistant if you use one. You can change any part of this site.
 
-**This site is live.** Whatever reaches `main` is on colleagues' phones within about a minute.
+**This site is live.** Whatever you push to `main` is on colleagues' phones within about a minute, with no review step. Test before you push.
 
 ## How to work
 
 1. First time: `git clone https://github.com/zzllchen/wfc-claim-builder.git`
-2. Every time, start from the newest version (the owner changes the site often): `git checkout main`, `git pull`, then `git checkout -b short-name-of-change`
-3. Try it locally: from the repo folder run `python -m http.server 8080` and open `http://localhost:8080/`
-4. Run the tests (PowerShell): `Get-ChildItem tests\*.test.js | ForEach-Object { node $_.FullName }`
-5. Push your branch and open a pull request into `main`. Keep each pull request to one thing so it can be checked.
+2. Every time, before you edit, get the newest version (the owner changes the site often): `git checkout main`, then `git pull`
+3. Try your change locally: from the repo folder run `python -m http.server 8080` and open `http://localhost:8080/`
+4. Run the tests (PowerShell): `Get-ChildItem tests\*.test.js | ForEach-Object { node $_.FullName }`. Push only when they all pass.
+5. Commit, `git pull --rebase`, `git push`. Then open the live site and check it, and tell the owner what changed.
+6. For a big or risky change, use a branch and a pull request so it can be looked at first.
+
+**If something breaks on the live site:** `git revert <the commit>`, then `git push`. Never force-push.
 
 ## Where things are
 
@@ -35,6 +38,6 @@ More detail is in `README.md`.
 - Do not add a second service worker, and do not name a new library folder `vendor` (use `cards/lib/`).
 - **Look:** match Flow (the colours at the top of `css/style.css`) and make it work on a phone.
 
-## In the pull request
+## When you tell the owner
 
 Say what changed, how you tried it (including a phone-width screen), and anything new it stores or connects to.
