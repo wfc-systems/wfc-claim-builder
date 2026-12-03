@@ -1,29 +1,40 @@
-# Adding a tool to Flow (name card scanner)
+# Working on Flow (claims, leave, name card scanner)
 
-Read this first, and give it to your AI coding assistant if you use one.
+Read this first, and give it to your AI coding assistant if you use one. You can change any part of this site.
 
-**This site is live.** Whatever reaches `main` is on colleagues' phones within about a minute. So changes go in through a pull request.
+**This site is live.** Whatever reaches `main` is on colleagues' phones within about a minute.
 
 ## How to work
 
-1. Clone the repo and make a branch: `git checkout -b cards`
-2. Put your whole tool in a new folder, `cards/` (`cards/index.html`, `cards/js/...`, `cards/css/...`). It will be at `https://zzllchen.github.io/wfc-claim-builder/cards/`.
-3. Try it locally: from the repo folder run `python -m http.server 8080`, then open `http://localhost:8080/cards/`.
-4. Push your branch and open a pull request into `main`. The repo owner reviews and merges it.
+1. First time: `git clone https://github.com/zzllchen/wfc-claim-builder.git`
+2. Every time, start from the newest version (the owner changes the site often): `git checkout main`, `git pull`, then `git checkout -b short-name-of-change`
+3. Try it locally: from the repo folder run `python -m http.server 8080` and open `http://localhost:8080/`
+4. Run the tests (PowerShell): `Get-ChildItem tests\*.test.js | ForEach-Object { node $_.FullName }`
+5. Push your branch and open a pull request into `main`. Keep each pull request to one thing so it can be checked.
+
+## Where things are
+
+| Part | Files |
+| --- | --- |
+| Claim and leave | `index.html`, `js/`, `css/style.css`, `assets/` (form templates), `tests/` |
+| Offline and reminders | `sw.js`, `js/pwa.js`, `manifest.webmanifest` |
+| Name card scanner (new) | put it in `cards/`, at `/wfc-claim-builder/cards/` |
+| Accountant's dashboard | a separate repo, `wfc-claims-dashboard`. `js/accounts.js` sends claims and leave to it, so changing what is sent means changing both |
+
+More detail is in `README.md`.
 
 ## Rules
 
-- **Stay inside `cards/`.** Do not edit the claim app (`index.html`, `js/`, `css/`, `sw.js`, `manifest.webmanifest`, `tests/`). If you need a menu button or a shared piece, say so in the pull request.
-- **This repo is public.** Never commit API keys, tokens or passwords, real name cards, contact lists, photos or exports. Test data must be made up.
-- **No server.** GitHub Pages only serves files: plain HTML, CSS and JavaScript. If your tool uses a build step, commit the built files into `cards/`. If it needs a server or an AI key, say so before building: there may be a company relay it can use.
-- **Name cards are personal data.** Keep scanned contacts with the person who scanned them (their device or their own Drive). In the pull request, say where data is stored and which outside services are called.
-- **Browser storage is shared** with the claim app. Start every `localStorage` key and IndexedDB database name with `cards-`, and never call `localStorage.clear()`.
-- **Version your files.** Flow's offline worker keeps saved copies, so add `?v=1` to every script and style address and raise the number with each change.
-- **Do not register your own service worker** and do not name a folder `vendor` (put libraries in `cards/lib/`).
-- **Look:** match Flow (the colours at the top of `css/style.css`), and make it work on a phone.
+- **Raise the `?v=` number** in `index.html` with every change to a script or style (and use `?v=` in `cards/` too). The offline worker keeps saved copies, so without this phones keep the old files.
+- **Add or update a test** when you change how claims or leave work, and keep all tests passing.
+- **This repo is public.** Never commit API keys, tokens or passwords, real receipts, name cards, contact lists, photos or exports. Test data must be made up.
+- **No server.** GitHub Pages only serves files: plain HTML, CSS and JavaScript. If something needs a server or an AI key, talk to the owner first.
+- **Name cards are personal data.** Keep contacts with the person who scanned them (their device or their own Drive). Say where data is stored and which outside services are called.
+- **People have data saved in their browser** (unfinished claims, snapped receipts). Do not rename or clear existing storage. Start new names for the scanner with `cards-`.
+- **Ask first** before changing sign-in settings (Google or Microsoft), the address claims are sent to, or `sw.js`.
+- Do not add a second service worker, and do not name a new library folder `vendor` (use `cards/lib/`).
+- **Look:** match Flow (the colours at the top of `css/style.css`) and make it work on a phone.
 
-## Before you open the pull request
+## In the pull request
 
-- Check that nothing outside `cards/` changed: `git diff --stat main`
-- Try it on a phone-width screen.
-- Describe what it does, what it stores and what it connects to.
+Say what changed, how you tried it (including a phone-width screen), and anything new it stores or connects to.
