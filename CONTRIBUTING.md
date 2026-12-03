@@ -21,21 +21,21 @@ Read this first, and give it to your AI coding assistant if you use one. You can
 | --- | --- |
 | Claim and leave | `index.html`, `js/`, `css/style.css`, `assets/` (form templates), `tests/` |
 | Offline and reminders | `sw.js`, `js/pwa.js`, `manifest.webmanifest` |
-| Name card scanner (new) | put it in `cards/`, at `/wfc-claim-builder/cards/` |
+| Name card scanner (new) | a third tab: `js/cards.js` and `css/cards.css`. The full brief is in `NAMECARD-TASK.md` |
 | Accountant's dashboard | a separate repo, `wfc-claims-dashboard`. `js/accounts.js` sends claims and leave to it, so changing what is sent means changing both |
 
 More detail is in `README.md`.
 
 ## Rules
 
-- **Raise the `?v=` number** in `index.html` with every change to a script or style (and use `?v=` in `cards/` too). The offline worker keeps saved copies, so without this phones keep the old files.
+- **Raise the `?v=` number** in `index.html` with every change to a script or style (new files too). The offline worker keeps saved copies, so without this phones keep the old files.
 - **Add or update a test** when you change how claims or leave work, and keep all tests passing.
 - **This repo is public.** Never commit API keys, tokens or passwords, real receipts, name cards, contact lists, photos or exports. Test data must be made up.
 - **No server.** GitHub Pages only serves files: plain HTML, CSS and JavaScript. If something needs a server or an AI key, talk to the owner first.
 - **Name cards are personal data.** Keep contacts with the person who scanned them (their device or their own Drive). Say where data is stored and which outside services are called.
 - **People have data saved in their browser** (unfinished claims, snapped receipts). Do not rename or clear existing storage. Start new names for the scanner with `cards-`.
 - **Ask first** before changing sign-in settings (Google or Microsoft), the address claims are sent to, or `sw.js`.
-- Do not add a second service worker, and do not name a new library folder `vendor` (use `cards/lib/`).
+- Do not add a second service worker; new libraries go in `cards-lib/`.
 - **Look:** match Flow (the colours at the top of `css/style.css`) and make it work on a phone.
 
 ## When you tell the owner
