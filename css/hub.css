@@ -23,7 +23,7 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
   .hn-apps { display: none; }
   .hn-me { margin-top: auto; }
   .hn-cats { display: block; padding-top: 8px; }
-  .hn-head { margin: 14px 0 4px 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+  .hn-head { margin: 14px 0 4px 12px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
   .hn-fn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; background: none; border: 0; border-radius: 10px; color: var(--ink); font-size: 14.5px; font-weight: 600; text-align: left; }
   .hn-fn:hover { background: var(--blue-50); }
   .hn-fn[aria-current=page] { background: var(--blue-100); color: var(--blue); }
