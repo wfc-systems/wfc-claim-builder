@@ -2306,6 +2306,7 @@
     $('#btnClearAll').addEventListener('click', clearAll);
     $('#btnBuild').addEventListener('click', buildPack);
     $('#btnSettings').addEventListener('click', openSettings);
+    $('#sProfile').addEventListener('click', () => { $('#dlg').close(); location.hash = '#/sales/cards'; setTimeout(() => { if (window.Cards) Cards.openMe(); }, 50); });
     $('#sLocChange').addEventListener('click', changeFolder);
     $('#sLocForget').addEventListener('click', async () => { await Folder.forget(); refreshLoc(); });
     $('#sReset').addEventListener('click', () => { $('#sHol').value = TNG.DEFAULT_HOLIDAYS; });

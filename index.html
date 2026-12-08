@@ -7,6 +7,7 @@
 <meta name="description" content="Flow by WFC Systems: make your monthly expense claim and leave application, ready to send.">
 <meta name="application-name" content="WFC Flow">
 <meta name="theme-color" content="#1f4ad8">
+<script>try{var t=localStorage.getItem("flow-theme");if(t==="dark"){document.documentElement.dataset.theme="dark";document.querySelector("meta[name=theme-color]").content="#151c32"}}catch(e){}</script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
@@ -16,9 +17,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="css/style.css?v=152">
-<link rel="stylesheet" href="css/cards.css?v=157">
+<link rel="stylesheet" href="css/cards.css?v=159">
 <link rel="stylesheet" href="css/quotes.css?v=162">
 <link rel="stylesheet" href="css/hub.css?v=152">
+<link rel="stylesheet" href="css/dark.css?v=3">
 </head>
 <body class="locked">
 <header class="top" id="top">
@@ -29,6 +31,7 @@
     </a>
     <div class="topbtns">
       <button class="iconbtn" id="btnSnap" type="button" title="Snap a receipt" aria-label="Snap a receipt" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-1.8A1.5 1.5 0 0 1 10.5 3.5h3a1.5 1.5 0 0 1 1.2.7L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.3" r="3.4"/></svg></button>
+      <button class="iconbtn theme-btn" id="btnTheme" type="button" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false"><svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
       <input type="file" id="snapInput" accept="image/*" capture="environment" hidden>
       <button class="aipill" id="btnAi" type="button"></button>
       <div class="account" id="who" hidden>
@@ -39,6 +42,7 @@
           <button role="menuitem" id="btnRemind" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span>Claim reminders</span></button>
           <button role="menuitem" id="btnInstall" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/></svg><span>Put Flow on my phone</span></button>
           <button role="menuitem" id="btnSettings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+          <button role="menuitem" id="btnThemeMenu" type="button" class="theme-btn"><svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Dark mode</span></button>
           <button role="menuitem" id="btnAiMenu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Claude settings</span></button>
           <button role="menuitem" id="btnStartOver" type="button" title="Clear the claim and the leave application on this page and begin again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Start over</button>
           <div class="acsep" role="separator"></div>
@@ -255,6 +259,11 @@
   <form method="dialog" id="dlgForm">
     <h2>Settings</h2>
     <div class="sec">
+      <span class="lbl">Your profile</span>
+      <div class="locrow"><b>Your details for client messages</b><button class="ghost" type="button" id="sProfile">Edit</button></div>
+      <p class="hint">Your name, job title, company, usual venue and meeting alerts. Used when you message a client.</p>
+    </div>
+    <div class="sec">
       <span class="lbl">Save location</span>
       <div class="locrow"><b id="sLocName">&hellip;</b>
         <button class="ghost" type="button" id="sLocChange">Change folder</button>
@@ -309,10 +318,11 @@
 <script defer src="js/draft.js?v=148"></script>
 <script defer src="js/planb.js?v=148"></script>
 <script defer src="js/aipanel.js?v=153"></script>
-<script defer src="js/cards.js?v=154"></script>
+<script defer src="js/cards.js?v=155"></script>
 <script defer src="js/quotation.js?v=155"></script>
 <script defer src="js/quotes.js?v=159"></script>
 <script defer src="js/hub.js?v=152"></script>
-<script defer src="js/app.js?v=152"></script>
+<script defer src="js/app.js?v=153"></script>
+<script defer src="js/theme.js?v=1"></script>
 </body>
 </html>

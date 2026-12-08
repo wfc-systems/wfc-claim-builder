@@ -142,8 +142,8 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
   }
   const field = (label, name, value, attrs, type) => `<label class="f">${label}<input type="${type || 'text'}" name="${name}" value="${esc(value)}" ${attrs || ''}></label>`;
   const msgBox = '<p class="note warn" id="cdMsg" role="status" hidden></p>';
-  const back = '<button class="link cd-back" type="button" data-go="home">&lsaquo; All clients</button>';
-  const page = (title, sub, body) => `${back}<section class="card"><h2>${esc(title)}</h2>${sub ? `<p class="muted cd-sub">${esc(sub)}</p>` : ''}${msgBox}${body}</section>`;
+  const back = '<button class="cd-backbtn" type="button" data-go="home" aria-label="Back to all clients" title="All clients"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
+  const page = (title, sub, body) => `<section class="card"><h2>${back}<span>${esc(title)}</span></h2>${sub ?`<p class="muted cd-sub">${esc(sub)}</p>` : ''}${msgBox}${body}</section>`;
   const photosHtml = (c) => c.photo ? `<div class="cd-photos"><img src="${photoUrl(c.photo)}" alt="Front of the name card">${c.back ? `<img src="${photoUrl(c.back)}" alt="Back of the name card">` : ''}</div>` : '';
   /* a saved name card photo is kept out of the way: a button opens it */
   const cardBtn = '<p class="cd-viewcard"><button class="link" type="button" id="cdPhoto">View name card</button></p>';
@@ -153,6 +153,16 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.cd-x')) d.close(); });
     d.addEventListener('close', () => d.remove());
     doc.body.append(d); d.showModal();
+  }
+  /* the three-dots menu at the top right of a card (#cdMore opens #cdMenu) */
+  const dotsBtn = '<button type="button" class="cd-dots" id="cdMore" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>';
+  function wireMenu() {
+    const menu = $('#cdMenu'), dots = $('#cdMore'); if (!menu || !dots) return;
+    const shut = () => { menu.hidden = true; dots.setAttribute('aria-expanded', 'false'); };
+    dots.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; dots.setAttribute('aria-expanded', String(!menu.hidden)); };
+    const away = (e) => { if (!menu.isConnected) return doc.removeEventListener('click', away); if (!e.target.closest('.cd-more')) shut(); };
+    doc.addEventListener('click', away);
+    menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); dots.focus(); } });
   }
   const fileInputs ='<input type="file" id="cdCamera" accept="image/*" capture="environment" hidden><input type="file" id="cdPick" accept="image/*" hidden>';
 
@@ -170,7 +180,7 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
 
   const screens = {
     home() {
-      const up = upcoming(), late = overdue(), p = me();
+      const up = upcoming(), late = overdue();
       view.innerHTML = `${up.length || late.length ? `<section class="card"><h2>Appointments</h2>${up.length ? `<div class="cd-list">${up.map(apptRow).join('')}</div>` : '<p class="muted">Nothing coming up.</p>'}
           ${late.length ? `<h3 class="cd-h3">Past, needs follow-up</h3><div class="cd-list">${late.map(apptRow).join('')}</div>` : ''}</section>` : ''}
         <section class="card" id="cdAdd">
@@ -179,12 +189,11 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           <div class="cd-actions cd-add"><button class="primary" type="button" id="cdTake">Scan name card</button><button class="ghost" type="button" id="cdChoose">Choose a photo</button><button class="ghost" type="button" id="cdType">Add by typing</button></div>
           <p class="hint">A name card photo is sent to Claude to be read. Clients are saved only on this device.<span class="cd-desk"> You can also drop a photo here or press Ctrl + V.</span></p>
           ${fileInputs}
-          ${S.list.length ? `<input type="search" id="cdSearch" placeholder="Search name, company, phone" aria-label="Search clients" value="${esc(S.query)}"><div class="cd-list" id="cdContacts"></div>
-          <div class="cd-actions"><button class="ghost" type="button" id="cdCsv">Export to Excel (CSV)</button><button class="ghost" type="button" id="cdVcf">Export to phone contacts (vCard)</button></div>`
+          ${S.list.length ? `<input type="search" id="cdSearch" placeholder="Search name, company, phone" aria-label="Search clients" value="${esc(S.query)}"><div class="cd-list" id="cdContacts"></div>`
           : '<p class="empty">No clients yet. Scan a name card, or add one by typing.</p>'}
-          ${p.name && p.title ? '' : '<p class="note ok">Add your name and job title so they appear in your messages. <button class="link" type="button" data-go="me">Set up</button></p>'}
-          <p class="hint"><button class="link" type="button" data-go="me">Your details and alerts</button></p>
+          ${S.list.length ? `<div class="cd-more">${dotsBtn}<div class="cd-menu" id="cdMenu" role="menu" hidden><button type="button" role="menuitem" id="cdCsv">Export to Excel (CSV)</button><button type="button" role="menuitem" id="cdVcf">Export to phone contacts (vCard)</button></div></div>` : ''}
         </section>`;
+      wireMenu();
       $('#cdTake').onclick = () => $('#cdCamera').click();
       $('#cdChoose').onclick = () => $('#cdPick').click();
       $('#cdType').onclick = () => { S.draft = {}; go('check'); };
@@ -346,14 +355,9 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           <button class="ghost" type="button" data-go="send" data-id="${id}">Message and calendar</button>
           ${c.when && !c.done ? '<button class="ghost" type="button" id="cdDone">Mark as met</button>' : ''}
         </div>
-        <div class="cd-more"><button type="button" class="cd-dots" id="cdMore" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+        <div class="cd-more">${dotsBtn}
           <div class="cd-menu" id="cdMenu" role="menu" hidden><button type="button" role="menuitem" data-go="check" data-id="${id}">Edit details</button><button type="button" role="menuitem" class="cd-del" id="cdDel">Delete client</button></div></div>`);
-      const menu = $('#cdMenu'), dots = $('#cdMore');
-      const shut = () => { menu.hidden = true; dots.setAttribute('aria-expanded', 'false'); };
-      dots.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; dots.setAttribute('aria-expanded', String(!menu.hidden)); };
-      const away = (e) => { if (!menu.isConnected) return doc.removeEventListener('click', away); if (!e.target.closest('.cd-more')) shut(); };
-      doc.addEventListener('click', away);
-      menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); dots.focus(); } });
+      wireMenu();
       if ($('#cdPhoto')) $('#cdPhoto').onclick = () => showCard(c);
       if ($('#cdDone')) $('#cdDone').onclick = async () => { if (await save(Object.assign({}, c, { done: true }))) render(); };
       $('#cdDel').onclick = async () => {
@@ -479,5 +483,8 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
     return { count: S.list.length, upcoming: upcoming().map((c) => ({ id: c.id, name: c.name, label: `${dayLabel(c.when)} ${fmtTime(c.when)}` })) };
   }
 
-  return Object.assign({ show, addFiles, stats }, pure);
+  /* for Settings (js/app.js): open "Your details and alerts" */
+  async function openMe() { await show(); S.screen = 'me'; S.id = null; render(); root.scrollTo(0, 0); }
+
+  return Object.assign({ show, addFiles, stats, openMe }, pure);
 });

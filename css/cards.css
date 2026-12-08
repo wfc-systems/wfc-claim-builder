@@ -70,9 +70,9 @@ button.link.cd-del { color: var(--bad); padding-left: 0; }
 .cd-more { position: absolute; top: 12px; right: 12px; }
 .cd-dots { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 10px; }
 .cd-dots:hover, .cd-dots[aria-expanded="true"] { background: var(--blue-50); color: var(--ink); }
-.cd-menu { position: absolute; top: 100%; right: 0; z-index: 5; min-width: 190px; padding: 6px; background: #fff; border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 10px 28px -10px rgba(13, 27, 62, .4); }
+.cd-menu { position: absolute; top: 100%; right: 0; z-index: 5; min-width: 250px; padding: 6px; background: #fff; border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 10px 28px -10px rgba(13, 27, 62, .4); }
 .cd-menu[hidden] { display: none; }
-.cd-menu button { display: block; width: 100%; min-height: 44px; padding: 0 12px; text-align: left; background: none; border: 0; border-radius: 8px; color: var(--ink); font-weight: 600; }
+.cd-menu button { white-space: nowrap; display: block; width: 100%; min-height: 44px; padding: 0 12px; text-align: left; background: none; border: 0; border-radius: 8px; color: var(--ink); font-weight: 600; }
 .cd-menu button:hover { background: var(--blue-50); }
 .cd-menu button.cd-del { color: var(--bad); }
 .cd-viewcard { margin: 12px 0 0; }
@@ -97,3 +97,8 @@ button.link.cd-del { color: var(--bad); padding-left: 0; }
   #cdAdd .cd-add #cdTake { grid-column: 1 / -1; }
 }
 @media (hover: none) and (pointer: coarse) { .cd-desk { display: none; } }
+
+/* the round back button in a card's header */
+#viewCards .card h2 { display: flex; align-items: center; gap: 12px; }
+.cd-backbtn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-left: -8px; padding: 0; color: var(--blue); background: var(--blue-50); border: 0; border-radius: 50%; }
+.cd-backbtn:hover { background: var(--blue-100); }
