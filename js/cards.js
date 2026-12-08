@@ -450,8 +450,11 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
   /* for the Home screen (js/hub.js): how many cards, and the meetings still to come */
   async function stats() {
     await load();
-    return { count: S.list.length, upcoming: upcoming().map((c) => ({ id: c.id, name: c.name, label: `${dayLabel(c.when)} ${fmtTime(c.when)}` })) };
+    const recent = S.list.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 4).map((c) => ({ id: c.id, name: c.name || c.company || 'Contact' }));
+    return { count: S.list.length, recent, upcoming: upcoming().map((c) => ({ id: c.id, name: c.name, label: `${dayLabel(c.when)} ${fmtTime(c.when)}` })) };
   }
+  /* open one saved contact (from Home): the person arrives on that contact, not on the list */
+  function open(id) { if (!contact(id)) return; S.owner = owner(); S.screen = 'contact'; S.id = id; S.draft = null; render(); }
 
-  return Object.assign({ show, addFiles, stats }, pure);
+  return Object.assign({ show, addFiles, stats, open }, pure);
 });

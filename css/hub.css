@@ -1,5 +1,5 @@
 /* Flow hub: Home, Apps, Me and the tab bar. Colours, cards and buttons come from style.css; only what it does not have is here (hb- and hn- classes). */
-.hubnav svg, .hb-row svg, .hb-tile svg, .hb-fn svg, .fnbar svg, .hb-cicon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.hubnav svg, .hb-row svg, .hb-app svg, .hb-pav svg, .hb-fn svg, .fnbar svg, .hb-cicon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* tab bar: at the bottom on a phone, a sidebar on a computer */
 .hubnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .96); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-top: 1px solid var(--line); }
@@ -53,8 +53,7 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
 }
 
 /* Home, Apps, Me */
-.hb-title, .hb-hello h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
-.hb-hello .hint { margin: 4px 0 0; }
+.hb-title { margin: 0; font-size: 24px; letter-spacing: -.02em; }
 .hb-card { padding: 20px 22px; }
 .hb-card h2 { margin: 0 0 12px; font-size: 16px; }
 .hb-card .hint { margin: 0; }
@@ -65,14 +64,6 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
 .hb-row > svg:last-child { color: var(--faint); width: 18px; height: 18px; }
 .hb-row:hover > svg:first-child { color: var(--blue); }
 .hb-row.warn > svg:first-child { color: var(--warn); }
-.hb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.hb-tile { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 88px; padding: 12px 6px; background: #fff; border: 1px solid var(--line-2); border-radius: 14px; color: var(--ink); font-size: 13.5px; font-weight: 600; }
-.hb-tile svg { color: var(--blue); width: 24px; height: 24px; }
-.hb-tile:hover { background: var(--blue-50); border-color: #b9c6e6; }
-.hb-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.hb-metric { display: grid; gap: 2px; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
-.hb-metric span { font-size: 13px; color: var(--muted); text-wrap: balance; }          /* a long label breaks in two even halves, never one lonely word */
-.hb-metric b { font-size: 26px; letter-spacing: -.02em; }
 
 .hb-search input { width: 100%; min-height: 46px; padding: 11px 14px; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line-2); border-radius: 12px; }
 .hb-search input:focus { outline: none; border-color: var(--blue); box-shadow: var(--ring); }
@@ -97,9 +88,9 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
 
 @media (max-width: 480px) {
   .hb-card { padding: 16px; }
-  .hb-title, .hb-hello h1 { font-size: 22px; }
+  .hb-title { font-size: 22px; }
 }
-@media (prefers-reduced-motion: reduce) { .hubnav, .hb-fn, .hb-tile { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hubnav, .hb-fn, .hb-app { transition: none; } }
 
 /* Today rows: a title, and a quiet line under it. Each part of that line stays whole ("7 days left", "12:00 PM"); only the dot between parts may break. */
 .hb-rt { display: grid; gap: 1px; }
@@ -112,3 +103,57 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
 @media (pointer: coarse) {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea { font-size: 16px !important; }
 }
+
+/* Category colours: Sales blue, HR violet. A new category adds one more tone here. */
+.tone-blue { --tone: var(--blue); --tone-bg: var(--blue-100); }
+.tone-violet { --tone: #5b3fd1; --tone-bg: #efeaff; }
+.tone-green { --tone: var(--ok); --tone-bg: var(--ok-bg); }
+.hb-ficon, .hb-cicon, .hb-aicon, .hb-pav { background: var(--tone-bg); color: var(--tone); }
+.hb-cat .hb-cicon, .hb-cat .hb-ficon { background: var(--tone-bg); color: var(--tone); }
+
+/* Home: the blue Flow header with three numbers, then Today, the apps and recent name cards */
+.hb-hero { padding: 22px 22px 58px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, #1737ad, #1f4ad8 55%, #3d8bff); }
+.hb-hero h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+.hb-hero p { margin: 4px 0 0; color: rgba(255, 255, 255, .86); }
+.hb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: -36px 14px 0; }
+.hb-stat { display: grid; gap: 2px; align-content: start; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px -10px rgba(15, 23, 42, .25); }
+.hb-stat span { font-size: 12.5px; color: var(--muted); text-wrap: balance; }
+.hb-stat b { font-size: 24px; letter-spacing: -.02em; line-height: 1.2; }
+.hb-stat small { font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.hb-stat.warn b { color: var(--warn); }
+.hb-stat.ok b { color: var(--ok); }
+.hb-sh { margin: 0 0 10px; font-size: 16px; }
+.hb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hb-app { display: grid; gap: 2px; justify-items: start; align-content: start; min-height: 116px; padding: 14px 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); text-align: left; }
+.hb-app:hover { background: var(--blue-50); border-color: #b9c6e6; }
+.hb-aicon { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 8px; border-radius: 12px; }
+.hb-app b { font-size: 14.5px; }
+.hb-app small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.hb-app small.warn { color: var(--warn); }
+.hb-app small.ok { color: var(--ok); }
+.hb-people { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+.hb-person { display: grid; justify-items: center; gap: 4px; min-width: 56px; min-height: 44px; padding: 0; background: none; border: 0; color: var(--ink); font-weight: 500; }
+.hb-pav { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; font-size: 14px; font-weight: 700; }
+.hb-pav.add { background: none; color: var(--muted); border: 1.5px dashed var(--line-2); }
+.hb-pav svg { width: 20px; height: 20px; }
+.hb-pname { font-size: 12.5px; color: var(--muted); max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-person:hover .hb-pav { box-shadow: 0 0 0 3px var(--blue-100); }
+
+@media (min-width: 960px) {
+  #viewHome { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; }
+  #viewHome > .hb-top, #viewHome > .hb-apps { grid-column: 1 / -1; }
+  #viewHome > .hb-today { grid-column: 1; grid-row: 2; }
+  #viewHome > .hb-recent { grid-column: 2; grid-row: 2; align-self: start; }
+  #viewHome > .hb-apps { grid-row: 3; }
+  .hb-hero { padding: 26px 28px 64px; }
+  .hb-hero h1 { font-size: 28px; }
+  .hb-stats { margin: -40px 22px 0; }
+}
+@media (max-width: 480px) {
+  .hb-hero { padding: 20px 18px 54px; }
+  .hb-hero h1 { font-size: 22px; }
+  .hb-stats { margin: -34px 10px 0; gap: 8px; }
+  .hb-stat { padding: 10px 11px; }
+  .hb-stat b { font-size: 22px; }
+}
+@media (max-width: 360px) { .hb-app { padding: 12px 10px; } .hb-app b { font-size: 14px; } }

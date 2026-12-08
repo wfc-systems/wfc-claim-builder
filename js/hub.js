@@ -19,15 +19,16 @@
     claim: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
     chevron: '<path d="M9 6l6 6-6 6"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
     out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
   };
 
   /* the categories and what is in them */
   const CATEGORIES = [
-    { id: 'sales', name: 'Sales', icon: 'sales', fns: [
+    { id: 'sales', name: 'Sales', icon: 'sales', tone: 'blue', fns: [
       { id: 'cards', name: 'Name cards', view: 'cards', icon: 'cards', desc: 'Scan a card, book a meeting, send an intro.' },
     ] },
-    { id: 'hr', name: 'HR', icon: 'hr', fns: [
+    { id: 'hr', name: 'HR', icon: 'hr', tone: 'violet', fns: [
       { id: 'leave', name: 'Leave', view: 'leave', icon: 'leave', desc: 'Apply for leave. Add your MC and the dates fill in.' },
       { id: 'claim', name: 'Claims', view: 'claim', icon: 'claim', desc: 'Your monthly expenses and toll, ready to send.' },
     ] },
@@ -61,7 +62,26 @@
     (x.meetings || []).slice(0, 3).forEach((m) => items.push({ icon: 'leave', text: `Meet ${m.name || 'a contact'}`, sub: [m.label], go: 'sales/cards' }));
     return items;
   }
-  const pure = { CATEGORIES, parseRoute, hashFor, greeting, firstName, todayItems };
+  const shortDue = (d) => String(d || '').replace(/^(\d+) ([A-Za-z]{3})[a-z]*$/, '$1 $2');          // '15 December' -> '15 Dec'
+  /* the third number on Home: { label, value, unit, tone } */
+  function claimStat(due, claimed) {
+    if (claimed) return { label: due ? `${due.label} claim` : 'Claim', value: 'Sent', unit: '', tone: 'ok' };
+    if (due && due.open) return due.daysLeft <= 0 ? { label: 'Claim due', value: 'Today', unit: '', tone: 'warn' } : { label: 'Claim due in', value: String(due.daysLeft), unit: due.daysLeft === 1 ? 'day' : 'days', tone: due.daysLeft <= 2 ? 'warn' : '' };
+    return { label: 'Claim', value: 'None due', unit: '', tone: '' };
+  }
+  /* the line under each app tile: ctx = { count (name cards), due, claimed } -> { text, tone } */
+  function tileStatus(key, ctx) {
+    if (key === 'sales/cards') return { text: ctx.count ? `${ctx.count} saved` : 'Scan your first', tone: '' };
+    if (key === 'hr/leave') return { text: 'Apply for leave', tone: '' };
+    if (key === 'hr/claim') {
+      if (ctx.claimed) return { text: 'Sent', tone: 'ok' };
+      if (ctx.due && ctx.due.open) return { text: `Due ${shortDue(ctx.due.due)}`, tone: ctx.due.daysLeft <= 2 ? 'warn' : '' };
+      return { text: 'Not due', tone: '' };
+    }
+    return { text: '', tone: '' };
+  }
+  const initials = (name) => String(name || '?').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+  const pure = { CATEGORIES, parseRoute, hashFor, greeting, firstName, todayItems, claimStat, tileStatus, initials, shortDue };
 
   if (typeof document === 'undefined') return pure;
 
@@ -110,17 +130,27 @@
       root.Draft ? root.Draft.load().catch(() => null) : null,
     ]);
     if (current !== 'home') return;          // the person already moved on
-    const due = root.Remind ? root.Remind.due(now) : null;
-    const items = todayItems({ due, claimed: !!(due && root.Remind.isClaimed(due.month)), draft, meetings: stats ? stats.upcoming : [] });
-    const tile = (key, icon, label) => h('button', { class: 'hb-tile', type: 'button', onclick: () => go(key) }, ic(icon), label);
+    const due = root.Remind ? root.Remind.due(now) : null, claimed = !!(due && root.Remind.isClaimed(due.month));
+    const items = todayItems({ due, claimed, draft, meetings: stats ? stats.upcoming : [] });
+    const cs = claimStat(due, claimed), count = stats ? stats.count : 0;
+    const stat = (label, value, unit, tone) => h('div', { class: 'hb-stat' + (tone ? ' ' + tone : '') }, h('span', {}, label), h('b', {}, value, unit ? h('small', {}, ' ' + unit) : null));
+    const tile = (c, f) => {
+      const key = `${c.id}/${f.id}`, st = tileStatus(key, { count, due, claimed });
+      return h('button', { class: 'hb-app tone-' + c.tone, type: 'button', onclick: () => go(key) }, h('span', { class: 'hb-aicon' }, ic(f.icon)), h('b', {}, f.name), h('small', { class: st.tone }, h('span', { class: 'nb' }, st.text)));
+    };
+    const person = (p, i) => h('button', { class: 'hb-person', type: 'button', onclick: () => { if (root.Cards.open) root.Cards.open(p.id); go('sales/cards'); } },
+      h('span', { class: 'hb-pav tone-' + ['blue', 'violet', 'green'][i % 3] }, initials(p.name)), h('span', { class: 'hb-pname' }, String(p.name || 'Contact').split(/\s+/)[0]));
     el.replaceChildren(
-      h('div', { class: 'hb-hello' }, h('h1', {}, greeting(now, firstName(user))), h('p', { class: 'hint' }, now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))),
-      h('section', { class: 'card hb-card', 'aria-labelledby': 'hbToday' }, h('h2', { id: 'hbToday' }, 'Today'),
+      h('div', { class: 'hb-top' },
+        h('div', { class: 'hb-hero' }, h('h1', {}, greeting(now, firstName(user))), h('p', {}, now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))),
+        h('div', { class: 'hb-stats' }, stat('Name cards', String(count)), stat('Meetings', String(stats ? stats.upcoming.length : 0)), stat(cs.label, cs.value, cs.unit, cs.tone))),
+      h('section', { class: 'card hb-card hb-today', 'aria-labelledby': 'hbToday' }, h('h2', { id: 'hbToday' }, 'Today'),
         items.length ? h('div', { class: 'hb-list' }, items.map(row)) : h('p', { class: 'hint' }, 'You are all caught up.')),
-      h('section', { 'aria-label': 'Quick actions' }, h('div', { class: 'hb-tiles' }, tile('sales/cards', 'cards', 'Scan card'), tile('hr/claim', 'claim', 'New claim'), tile('hr/leave', 'leave', 'Apply leave'))),
-      stats ? h('section', { 'aria-label': 'Your numbers' }, h('div', { class: 'hb-metrics' },
-        h('div', { class: 'hb-metric' }, h('span', {}, 'Name cards saved'), h('b', {}, String(stats.count))),
-        h('div', { class: 'hb-metric' }, h('span', {}, 'Meetings coming up'), h('b', {}, String(stats.upcoming.length))))) : null,
+      h('section', { class: 'hb-apps', 'aria-labelledby': 'hbApps' }, h('h2', { class: 'hb-sh', id: 'hbApps' }, 'Your apps'),
+        h('div', { class: 'hb-tiles' }, CATEGORIES.flatMap((c) => c.fns.map((f) => tile(c, f))))),
+      stats ? h('section', { class: 'card hb-card hb-recent', 'aria-labelledby': 'hbRecent' }, h('h2', { id: 'hbRecent' }, 'Recent name cards'),
+        h('div', { class: 'hb-people' }, (stats.recent || []).map(person),
+          h('button', { class: 'hb-person', type: 'button', 'aria-label': 'Scan a name card', onclick: () => go('sales/cards') }, h('span', { class: 'hb-pav add' }, ic('plus')), h('span', { class: 'hb-pname' }, 'Scan')))) : null,
     );
   }
 
@@ -129,7 +159,7 @@
     if (!el.firstChild) {
       const box = h('div', { class: 'hb-cats' }), none = h('p', { class: 'hint', hidden: '' }, 'No function matches that.');
       const search = h('input', { type: 'search', id: 'hbSearch', placeholder: 'Search functions', 'aria-label': 'Search functions', autocomplete: 'off' });
-      CATEGORIES.forEach((c) => box.append(h('section', { class: 'card hb-card hb-cat', 'data-cat': c.id },
+      CATEGORIES.forEach((c) => box.append(h('section', { class: 'card hb-card hb-cat tone-' + c.tone, 'data-cat': c.id },
         h('h2', {}, h('span', { class: 'hb-cicon' }, ic(c.icon)), c.name),
         c.fns.map((f) => h('button', { class: 'hb-fn', type: 'button', 'data-find': `${f.name} ${f.desc} ${c.name}`.toLowerCase(), onclick: () => go(`${c.id}/${f.id}`) },
           h('span', { class: 'hb-ficon' }, ic(f.icon)), h('span', { class: 'hb-ftext' }, h('b', {}, f.name), h('small', {}, f.desc)), ic('chevron'))))));
