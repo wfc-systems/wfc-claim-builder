@@ -252,14 +252,18 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       const c = contact(S.id);
       if (!c) return go('home');
       const iso = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString();
-      const days = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getTime(); });
-      const times = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
+      const days = [1, 2, 3].map((n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getTime(); });
+      const times = ['11:00', '14:00', '16:00'];          // three of each, so nothing scrolls; the boxes under them take any other date or time
       view.innerHTML = page('Pick date and time', [c.name, c.company].filter(Boolean).join(' · '),
         `<form class="cd-form">
-          <div class="cd-chips cd-wide" id="cdDays">${days.map((ms, n) => `<button type="button" class="ghost" data-v="${iso(ms).slice(0, 10)}">${n === 0 ? 'Today' : n === 1 ? 'Tmrw' : esc(new Date(ms).toLocaleDateString('en-GB', { weekday: 'short' }))}<small>${esc(new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</small></button>`).join('')}</div>
-          ${field('Date', 'date', c.when ? iso(c.when).slice(0, 10) : '', `required min="${iso(Date.now()).slice(0, 10)}"`, 'date')}
-          ${field('Time', 'time', c.when ? iso(c.when).slice(11, 16) : '', 'required', 'time')}
-          <div class="cd-chips cd-wide" id="cdTimes">${times.map((t) => `<button type="button" class="ghost" data-v="${t}">${esc(fmtTime(new Date(`2000-01-01T${t}`).getTime()))}<small></small></button>`).join('')}</div>
+          <div class="cd-pick"><span class="cd-lbl">Date</span>
+            <div class="cd-chips" id="cdDays">${days.map((ms, n) => `<button type="button" class="ghost" data-v="${iso(ms).slice(0, 10)}">${n === 0 ? 'Tomorrow' : esc(new Date(ms).toLocaleDateString('en-GB', { weekday: 'short' }))}<small>${esc(new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</small></button>`).join('')}</div>
+            ${field('Or pick another date', 'date', c.when ? iso(c.when).slice(0, 10) : '', `required min="${iso(Date.now()).slice(0, 10)}"`, 'date').replace('class="f"', 'class="f cd-other"')}
+          </div>
+          <div class="cd-pick"><span class="cd-lbl">Time</span>
+            <div class="cd-chips" id="cdTimes">${times.map((t) => `<button type="button" class="ghost" data-v="${t}">${esc(fmtTime(new Date(`2000-01-01T${t}`).getTime()))}<small></small></button>`).join('')}</div>
+            ${field('Or pick another time', 'time', c.when ? iso(c.when).slice(11, 16) : '', 'required', 'time').replace('class="f"', 'class="f cd-other"')}
+          </div>
           <p class="note warn cd-wide" id="cdClash" hidden></p>
           <label class="f cd-wide">Venue<input type="text" name="place" value="${esc(c.place === undefined ? me().place : c.place)}" placeholder="Their office, our office, Google Meet…"></label>
           <div class="cd-actions cd-wide"><button class="primary">Confirm appointment</button><button class="link" type="button" data-go="send" data-id="${esc(c.id)}">No date yet, just send the introduction</button></div>
