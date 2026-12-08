@@ -30,6 +30,7 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
   body:not(.locked) main.wrap { margin-left: max(232px, calc((100vw - 1000px) / 2)); padding-bottom: 96px; }
   body:not(.locked) .stepper { padding-left: calc(232px + 20px); }
   .fnbar { display: none; }
+  .top .wrap { max-width: none; padding: 0 28px 0 20px; }          /* the logo sits above the sidebar, the buttons at the right edge */
 }
 
 /* Home, Apps, Me */
