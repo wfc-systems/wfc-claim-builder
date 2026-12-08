@@ -30,6 +30,7 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
   body:not(.locked) main.wrap { margin-left: 232px; margin-right: auto; padding-bottom: 96px; }          /* the page starts right beside the sidebar, not in the middle of the screen */
   body:not(.locked) .stepper { padding-left: calc(232px + 20px); }
   body:not(.locked) .stepper ol { margin-left: 0; }
+  body:not(.locked) .installbar { justify-content: flex-start; padding-left: calc(232px + 20px); }          /* the reminder and install bars start beside the sidebar too */
   .fnbar { display: none; }
   .top .wrap { max-width: none; padding: 0 28px 0 20px; }          /* the logo sits above the sidebar, the buttons at the right edge */
 }
