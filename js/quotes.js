@@ -17,12 +17,13 @@
   const read = (k, fallback) => { try { const v = JSON.parse(root.localStorage.getItem(k)); return v == null ? fallback : v; } catch (e) { return fallback; } };
   const write = (k, v) => { try { root.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const KL = () => 'quo-list:' + owner(), KC = () => 'quo-clients:' + owner(), KS = () => 'quo-settings:' + owner();
-  const load = () => { S.list = read(KL(), []).filter((q) => q && q.data); S.clients = read(KC(), []).filter((c) => c && c.name); S.set = Q.withDefaults(read(KS(), {})); };
+  const load = () => { S.list = read(KL(), []).filter((q) => q && q.data); S.clients = read(KC(), []).filter((c) => c && c.name); S.set = Q.withDefaults(read(KS(), {})); if (prof().name) S.set.signer = prof().name; };
   const rec = (id) => S.list.find((q) => q.id === Number(id));
   const clientById = (id) => S.clients.find((c) => String(c.id) === String(id));
   const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const logo = () => (doc.getElementById('brandLogo') || {}).src || '';
-  const ready = () => !!(S.set.company_name && S.set.company_email);
+  /* the person's own name and mobile number come from Settings > Your profile (js/cards.js), not from this page */
+  const prof = () => { const p = (root.Cards && root.Cards.profile && root.Cards.profile()) || {}; return { name: String(p.name || '').trim(), phone: String(p.phone || '').trim() }; };
   const FULL = 'Could not save on this device (the browser\'s storage is full or blocked).';
 
   /* ---------- small helpers ---------- */
@@ -48,14 +49,15 @@
     const k = (label, key, extra) => `<label class="f">${label}<input ${ty(extra)} data-k="${key}" ${extra || ''}></label>`;
     const ta = (label, key, ph) => `<label class="f">${label}<textarea data-k="${key}" rows="2" ${ph ? `placeholder="${ph}"` : ''}></textarea></label>`;
     return `<div class="qt-wrap"><div class="qt-main"><section class="card"><h2><span id="qtTitle">New quotation</span><span class="qt-grow"></span>
-        <button class="ghost qt-sm" type="button" data-act="saved" id="qtSavedBtn" title="Your saved quotations">Saved quotations</button><button class="ghost qt-sm" type="button" data-act="company" title="The letterhead and your own details">Company details</button><button class="ghost qt-sm" type="button" data-act="clients" title="Fill in each client once: address, contact, terms">Clients</button><button class="ghost qt-sm" type="button" data-act="clear">Clear</button></h2>
-      <p class="note warn" id="qtMsg" role="status" hidden></p><div id="qtSetup"></div>
+        <div class="qt-more"><button type="button" class="qt-dots" data-act="menu" id="qtDots" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+          <div class="qt-menu" id="qtMenu" role="menu" hidden><button type="button" role="menuitem" data-act="saved" id="qtSavedBtn">Saved quotations</button><button type="button" role="menuitem" data-act="company">Company details</button><button type="button" role="menuitem" data-act="clients">Clients</button><button type="button" role="menuitem" data-act="clear">Clear</button></div></div></h2>
+      <p class="note warn" id="qtMsg" role="status" hidden></p>
       <div class="qt-fgrid qt-q1"><label class="f">Client<select data-k="client_id" id="qtClient"></select></label>${k('Attention', 'attn', 'placeholder="e.g. Mr. Fujimoto"')}${k('Quotation no.', 'quo_no', 'autocomplete="off" title="Filled in for you. Type to change it; add R for a revision."')}${k('Date', 'date', 'type="date"')}</div>
-      <div class="qt-fgrid"><div class="f qt-span2"><span class="qt-lbl">Delivery period</span><div class="qt-dlv"><input type="text" data-k="delivery_from" inputmode="decimal" placeholder="3" autocomplete="off" aria-label="Delivery period, from"><span aria-hidden="true">&ndash;</span><input type="text" data-k="delivery_to" inputmode="decimal" placeholder="to (optional)" autocomplete="off" aria-label="Delivery period, up to"><select data-k="delivery_unit" aria-label="Weeks or days"><option value="weeks">weeks</option><option value="days">days</option></select></div></div>
-        ${k('Mark-up (%)', 'markup', 'type="number" min="0" step="0.5" title="Unit price = supplier cost + mark-up. Change it and the prices follow."')}<label class="f">Tax<select data-k="tax">${taxOpts()}</select></label></div>
+      <div class="qt-fgrid"><div class="f qt-span2"><span class="qt-lbl">Delivery period</span><div class="qt-dlv"><label>From<input type="text" data-k="delivery_from" inputmode="decimal" placeholder="3" autocomplete="off"></label><label>To<input type="text" data-k="delivery_to" inputmode="decimal" placeholder="optional" autocomplete="off"></label><label>Unit<select data-k="delivery_unit"><option value="weeks">weeks</option><option value="days">days</option></select></label></div></div>
+        ${k('Mark-up (%)', 'markup', 'type="number" min="0" step="0.5" title="Unit price = supplier cost + mark-up. Change it and the prices follow."')}</div>
       <details class="qt-fold" id="qtMore"><summary>Terms and contact</summary>
         <div class="qt-fgrid"><label class="f">Currency<select data-k="currency">${Q.CURRENCIES.map((x) => `<option>${x}</option>`).join('')}</select></label>
-          <label class="f">Valid for (days)<input data-k="validity_days" type="number" min="0"><small id="qtValid"></small></label>${k('Your contact', 'contact_name')}${k('Handphone', 'contact_phone', 'type="text" inputmode="tel"')}</div>
+          <label class="f">Valid for<select data-k="validity_days"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select><small id="qtValid"></small></label><label class="f">Tax<select data-k="tax">${taxOpts()}</select></label></div>
         <div class="qt-fgrid qt-two">${k('Delivery terms', 'delivery_terms', 'list="qtDelList"')}<datalist id="qtDelList"><option value="DDP to your factory"><option value="Ex-works, Seri Kembangan"><option value="FOB"><option value="Delivery to site by us"></datalist>
           ${ta('Payment terms', 'payment_terms', 'e.g. Pre-Payment')}${ta('Warranty', 'warranty', 'e.g. 1-year warranty on manufacturing defects')}${ta('Other terms', 'other_terms')}${ta('Notes', 'notes')}</div></details>
       <div class="qt-tbl"><table class="qt-items"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th class="qt-r" title="What the supplier charges per unit. Only you see it.">Cost</th><th class="qt-r">Unit price</th><th class="qt-r">Total</th><th></th></tr></thead><tbody id="qtItems"></tbody></table></div>
@@ -68,11 +70,11 @@
     $('#qtClient').innerHTML = clientOpts();
     view.querySelectorAll('[data-k]').forEach((el) => {
       const k = el.dataset.k, v = k === 'tax' ? S.d.tax_label : k === 'client_id' ? (clientById(S.d.client_id) ? S.d.client_id : '') : S.d[k];
+      if (k === 'validity_days' && v && ![...el.options].some((o) => o.value === String(v))) el.add(new Option(`${v} days`, String(v)));      // an older quotation may have another number of days
       el.value = v == null ? '' : v;
     });
     $('#qtTitle').textContent = S.id ? 'Edit quotation' : 'New quotation';
-    $('#qtMore').open = !!(S.d.warranty || S.d.other_terms || S.d.notes);          // folded unless it holds something that was written
-    const s = $('#qtSetup'); s.innerHTML = ready() ? '' : '<p class="note warn">Add your email and your own details first: they print on every quotation. <button class="link" type="button" data-act="company">Company details</button></p>';
+    $('#qtMore').open = !!(S.d.warranty || S.d.other_terms || S.d.notes || S.d.tax_rate);          // folded unless it holds something that was written
     validNote(); renderItems(); recalc(); renderList();
   }
   const validNote = () => { const t = Q.validUntil(S.d.date, S.d.validity_days); $('#qtValid').textContent = t ? 'Valid until ' + t : ''; };
@@ -108,7 +110,7 @@
     $('#qtSavedBtn').textContent = S.list.length ? `Saved quotations (${S.list.length})` : 'Saved quotations';
     const box = dlg && dlg.open && D.saved && dlg.querySelector('#qtList'); if (box) box.innerHTML = listHtml();
   }
-  const savedDialog = () => { D = { saved: true }; modal('Saved quotations', `<p class="qt-muted qt-note" style="margin-top:0">Kept on this phone or computer only. The prices and customer names are not sent anywhere. If this browser's data is cleared, they are gone.</p><div id="qtList">${listHtml()}</div>`, '<button class="ghost" type="button" data-d="close">Close</button>', true); };
+  const savedDialog = () => { D = { saved: true }; modal('Saved quotations', `<div id="qtList">${listHtml()}</div>`, '<button class="ghost" type="button" data-d="close">Close</button>', true); };
   function listHtml() {
     const list = S.list.slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
     return list.length ? list.map((q) => `<div class="qt-q" data-id="${q.id}"><div class="qt-row"><b>${esc(q.quo_no)}</b><span class="qt-grow"></span><span>${esc(q.data.currency)} ${money(q.total)}</span></div>
@@ -311,14 +313,13 @@
     const s = S.set, g = (label, key, extra) => `<label class="f">${label}<input ${ty(extra)} name="${key}" value="${esc(s[key])}" ${extra || ''}></label>`;
     modal('Company details', `${dmsg}<h3>Letterhead (printed at the top)</h3><div class="qt-fgrid qt-two">${g('Company name', 'company_name')}${g('Legal name (for the signature)', 'legal_name')}
         <label class="f qt-span2">Address<textarea name="company_address" rows="3">${esc(s.company_address)}</textarea></label>${g('Telephone (optional)', 'company_tel', 'type="text" inputmode="tel"')}${g('Email', 'company_email', 'type="email"')}</div>
-      <h3>You</h3><div class="qt-fgrid qt-three">${g('Your name, as signed', 'signer')}${g('Your contact name', 'contact_name')}${g('Your mobile number', 'contact_phone', 'type="text" inputmode="tel"')}</div>
       <h3>Defaults for a new quotation</h3><div class="qt-fgrid qt-three">${g('Offer valid (days)', 'validity_days', 'inputmode="numeric"')}${g('Payment terms (days)', 'credit_days', 'inputmode="numeric"')}${g('Mark-up on cost (%)', 'default_markup', 'inputmode="decimal"')}<div class="qt-span2">${g('Delivery terms', 'delivery_terms')}</div>${g('Next quotation number', 'quo_seq', 'inputmode="numeric"')}</div>
-      <p class="qt-muted qt-note">Kept on this device only. The company name, address and legal name are the letterhead; your email, mobile number and name are typed here once and are not in the website's code. The running number is kept on this device: another tool that also numbers quotations (such as the Yutech dashboard) does not share it, so set it to the next number that is still free.</p>`,
+      <p class="qt-muted qt-note">The running number is kept on this device. Another tool that also numbers quotations (such as the Yutech dashboard) does not share it, so set it to the next number that is still free. Your name and mobile number come from Settings &gt; Your profile.</p>`,
       '<button class="primary" type="button" data-d="save-company">Save</button><button class="ghost" type="button" data-d="close">Cancel</button>', true);
   }
   function clientsDialog() {
     const rows = S.clients.length ? `<table class="qt-ctable"><thead><tr><th>Company</th><th>Code</th><th>Attn</th><th></th></tr></thead><tbody>${S.clients.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.code)}</td><td>${esc(c.attn)}</td><td class="qt-r"><button class="ghost qt-sm" type="button" data-d="edit-client" data-id="${c.id}">Edit</button> <button class="link qt-del" type="button" data-d="del-client" data-id="${c.id}" aria-label="Delete client">&#10005;</button></td></tr>`).join('')}</tbody></table>` : '<p class="qt-muted">No clients yet. Add the first one.</p>';
-    modal('Clients', `<p class="qt-muted qt-note" style="margin-top:0">Fill in each company once. Kept on this device only.</p>${rows}`, '<button class="primary" type="button" data-d="new-client">+ New client</button><button class="ghost" type="button" data-d="close">Close</button>');
+    modal('Clients', `${rows}`, '<button class="primary" type="button" data-d="new-client">+ New client</button><button class="ghost" type="button" data-d="close">Close</button>');
   }
   function clientDialog(c, then) {
     D = { id: c && c.id, then };
@@ -354,6 +355,7 @@
     const d = S.d, c = clientById(d.client_id);
     if (!c) { say('Choose the client company first.'); return null; }
     d.client = { name: c.name, address: c.address, phone: c.phone };
+    { const p = prof(); if (p.name) d.contact_name = p.name; if (p.phone) d.contact_phone = p.phone; }
     const prev = S.id ? (rec(S.id) || {}).data : null;
     let r; try { r = Q.clean(d, prev); } catch (e) { say(e.message); return null; }
     if (Q.numberTaken(S.list, r.data.quo_no, S.id)) { say(`Quotation number ${r.data.quo_no} is already used. Change the number (add R for a revision).`); return null; }
@@ -362,7 +364,7 @@
     else { S.id = S.list.reduce((m, x) => Math.max(m, x.id), 0) + 1; S.list.push({ id: S.id, status: 'draft', quo_no: r.data.quo_no, date: r.data.date, total: r.total, created: new Date().toISOString(), data: r.data }); }
     if (!write(KL(), S.list)) { S.list = JSON.parse(before); say(FULL); return null; }
     S.set.quo_seq = String(Q.nextSeq(r.data.quo_no, S.set.quo_seq)); write(KS(), S.set); S.auto = false;
-    $('#qtTitle').textContent = 'Edit quotation'; renderList(); say('Quotation saved.', true);
+    $('#qtTitle').textContent = 'Edit quotation'; renderList(); const p = prof(); say(p.name && p.phone ? 'Quotation saved.' : 'Quotation saved. Add your name and mobile number in Settings > Your profile so they print on it.', true);
     return rec(S.id);
   }
   const SD = Q.SETTINGS_DEFAULTS;
@@ -373,7 +375,7 @@
     next.default_markup = String(Q.n0(next.default_markup) >= 0 ? Q.n0(next.default_markup) : SD.default_markup);
     if (!write(KS(), next)) return dsay(FULL);
     S.set = Q.withDefaults(next);
-    if (!S.id) { ['contact_name', 'contact_phone'].forEach((k) => { if (!S.d[k]) S.d[k] = S.set[k]; }); renumber(); }
+    if (!S.id) renumber();
     dlg.close(); fillForm();
   }
   function saveClient() {
@@ -389,6 +391,7 @@
   const rowOf = (el) => rec(el.closest('[data-id]').dataset.id);
   const ACT = {
     saved: savedDialog,
+    menu: () => { const m = $('#qtMenu'); m.hidden = !m.hidden; $('#qtDots').setAttribute('aria-expanded', String(!m.hidden)); },
     company: companyDialog,
     clients: clientsDialog,
     clear: () => { S.d = Q.blank(S.set, today()); S.id = null; S.auto = true; renumber(); fillForm(); say(''); },
@@ -425,7 +428,9 @@
     'save-client': saveClient,
     print: () => { const q = rec(D.id); if (q) printSheet(q); },
   };
-  view.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (el && ACT[el.dataset.act]) ACT[el.dataset.act](el); });
+  const shutMenu = () => { const m = $('#qtMenu'); if (m && !m.hidden) { m.hidden = true; $('#qtDots').setAttribute('aria-expanded', 'false'); } };
+  view.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || !el.closest('.qt-more') || el.dataset.act !== 'menu') shutMenu(); if (el && ACT[el.dataset.act]) ACT[el.dataset.act](el); });
+  doc.addEventListener('click', (e) => { if (!e.target.closest('.qt-more')) shutMenu(); });
   view.addEventListener('change', (e) => {
     const t = e.target;
     if (t.hasAttribute('data-status')) { const q = rowOf(t); q.status = t.value; if (!write(KL(), S.list)) say(FULL); return; }

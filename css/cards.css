@@ -6,7 +6,7 @@
 
 .cd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
 #cdAdd .cd-add { margin-top: 0; }
-#cdAdd .cd-add + .hint { margin: 12px 0 18px; }
+#cdAdd .cd-add { margin-bottom: 16px; }
 #cdAdd .cd-list + .cd-actions { margin-top: 18px; }
 #cdAdd .cd-actions ~ .note { margin-top: 16px; }
 .cd-actions button.primary, .cd-actions button.ghost, .cd-btn { min-height: 44px; }

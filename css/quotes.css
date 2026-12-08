@@ -23,9 +23,15 @@ button.link.qt-del { color: var(--bad); }
 .qt-fgrid label.f small:empty { display: none; }
 .qt-q1 { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(216px, 1.3fr) minmax(150px, .9fr); }
 .qt-two { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
-.qt-dlv { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr) 100px; gap: 8px; align-items: center; }
-.qt-dlv > span { color: var(--muted); }
-@media (max-width: 860px) { .qt-q1 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.qt-dlv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.qt-dlv label { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.qt-dlv label small { font-weight: 500; color: var(--faint); }
+@media (max-width: 860px) {
+  .qt-q1 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qt-q1 > :nth-child(1), .qt-q1 > :nth-child(3) { grid-column: 1 / -1; }          /* the client on a line of its own, then attention and date side by side, then the number */
+  .qt-q1 > :nth-child(3) { order: 4; }
+  .qt-q1 > :nth-child(4) { order: 3; }
+}
 @media (max-width: 640px) { .qt-fgrid .qt-span2 { grid-column: auto; } .qt-three { grid-template-columns: minmax(0, 1fr); } }
 
 /* "Terms and contact" folds away */
@@ -88,7 +94,6 @@ button.link.qt-del { color: var(--bad); }
   .qt-actions button { flex: 1 1 100%; }
   .qt-tot { max-width: none; }
 }
-@media (max-width: 480px) { .qt-dlv { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 92px; } }
 
 /* the saved quotations */
 .qt-q { padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -141,3 +146,12 @@ button.link.qt-del { color: var(--bad); }
 .qt-rte:empty::before { content: attr(data-ph); color: #8a94a8; white-space: pre-line; pointer-events: none; }
 .qt-tb .qt-pop[hidden] { display: none; }
 .qt-dlg textarea, #viewQuotes textarea { font: inherit; }
+
+/* the three-dots menu in the form's title */
+.qt-more { position: relative; margin: -6px -10px -6px 0; }
+.qt-dots { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 10px; }
+.qt-dots:hover, .qt-dots[aria-expanded="true"] { background: var(--blue-50); color: var(--ink); }
+.qt-menu { position: absolute; top: 100%; right: 0; z-index: 6; min-width: 220px; padding: 6px; background: #fff; border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 10px 28px -10px rgba(13, 27, 62, .4); }
+.qt-menu[hidden] { display: none; }
+.qt-menu button { display: block; width: 100%; min-height: 44px; padding: 0 12px; text-align: left; white-space: nowrap; background: none; border: 0; border-radius: 8px; color: var(--ink); font-size: 15px; font-weight: 600; }
+.qt-menu button:hover { background: var(--blue-50); }

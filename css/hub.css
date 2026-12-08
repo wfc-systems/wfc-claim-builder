@@ -11,7 +11,7 @@ body.at-home #remindBar { display: none; }
 .hn-cats { display: none; }
 body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 
-.fnbar { margin: -10px 0 -10px; }
+.fnbar { display: none; }          /* the way back to the apps is the Apps tab at the bottom (a computer has the sidebar) */
 .fnbar[hidden] { display: none; }
 .fnbar button.link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 0; font-size: 15px; }
 .fnbar svg { width: 20px; height: 20px; }

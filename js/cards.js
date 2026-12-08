@@ -187,7 +187,6 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           <h2>Clients${S.list.length ? ` (${S.list.length})` : ''}</h2>
           ${msgBox}
           <div class="cd-actions cd-add"><button class="primary" type="button" id="cdTake">Scan name card</button><button class="ghost" type="button" id="cdChoose">Choose a photo</button><button class="ghost" type="button" id="cdType">Add by typing</button></div>
-          <p class="hint">A name card photo is sent to Claude to be read. Clients are saved only on this device.<span class="cd-desk"> You can also drop a photo here or press Ctrl + V.</span></p>
           ${fileInputs}
           ${S.list.length ? `<input type="search" id="cdSearch" placeholder="Search name, company, phone" aria-label="Search clients" value="${esc(S.query)}"><div class="cd-list" id="cdContacts"></div>`
           : '<p class="empty">No clients yet. Scan a name card, or add one by typing.</p>'}
@@ -373,6 +372,7 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           ${field('Your name', 'name', p.name, 'required')}
           ${field('Your job title', 'title', p.title, 'placeholder="e.g. Sales Manager"')}
           ${field('Company', 'company', p.company)}
+          ${field('Your mobile number', 'phone', p.phone, 'inputmode="tel" autocomplete="off"')}
           ${field('Usual venue', 'place', p.place, 'placeholder="Optional"')}
           <label class="f cd-wide">Short company introduction<textarea name="intro" rows="3">${esc(p.intro)}</textarea></label>
           <div class="cd-actions cd-wide"><button class="primary">Save</button></div>
@@ -486,5 +486,5 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
   /* for Settings (js/app.js): open "Your details and alerts" */
   async function openMe() { await show(); S.screen = 'me'; S.id = null; render(); root.scrollTo(0, 0); }
 
-  return Object.assign({ show, addFiles, stats, openMe }, pure);
+  return Object.assign({ show, addFiles, stats, openMe, profile: me }, pure);
 });
