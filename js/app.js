@@ -1842,7 +1842,8 @@
     const api = dashApi();
     if (!api || !window.Accounts) return;
     if (!window.PlanB) { Accounts.ping(api).then(remindServerReady).catch(() => {}); return; }
-    Accounts.ping(api).then((j) => { remindServerReady(j); if (j && j.claude) { PlanB.useTeam(api); if (window.AiPanel) AiPanel.refresh(); } }).catch(() => { /* stay as before */ });
+    if (window.AiPanel) AiPanel.wait(true);
+    Accounts.ping(api).then((j) => { remindServerReady(j); if (j && j.claude) PlanB.useTeam(api); }).catch(() => { /* stay as before */ }).finally(() => { if (window.AiPanel) AiPanel.wait(false); });
   }
 
   /* the tick box under Save my claim only exists when there is a dashboard to send to */

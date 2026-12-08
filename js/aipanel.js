@@ -11,13 +11,14 @@
     ['backup', 'Only when needed', 'This computer reads first. Claude helps only when a photo cannot be read or looks wrong.'],
     ['off', 'Off', 'Claude is never used and nothing is sent.'],
   ];
-  let dlg = null, busy = false, msg = '', msgBad = false, help = false;
+  let dlg = null, busy = false, msg = '', msgBad = false, help = false, pending = false;
 
   function refreshChip() {
     const b = $('#btnAi'); if (!b) return;
     const s = P.state();
     b.innerHTML = `<i class="aidot ${s}"></i>Claude`;
     b.title = `Claude: ${LABEL[s].toLowerCase()}. Click to set it up.`;
+    b.hidden = pending || s === 'team';      // connected through the company: nothing to set up, so no button; it comes back whenever something needs a look. While the company check is still running it stays out too, so it never flashes "Not connected". "Claude settings" in the account menu always opens the panel
   }
   // the line on the Files step must say truthfully where photos go
   function refreshPrivacy() {
@@ -74,6 +75,7 @@
     const b = $('#btnAi'); if (!b) return;
     dlg = document.createElement('dialog'); dlg.id = 'aiDlg'; dlg.innerHTML = '<form method="dialog"></form>'; document.body.append(dlg);
     b.addEventListener('click', () => { msg = ''; help = false; render(); dlg.showModal(); });
+    const mi = $('#btnAiMenu'); if (mi) mi.addEventListener('click', () => b.click());      // the same panel from the account menu (b.click() works while the button is hidden)
     dlg.addEventListener('click', (e) => {
       if (e.target === dlg) { dlg.close(); return; }
       const a = e.target.closest('[data-a]'); if (!a) return;
@@ -94,6 +96,6 @@
     refresh();
   }
 
-  root.AiPanel = { refresh, init };
+  root.AiPanel = { refresh, init, wait: (on) => { pending = !!on; refresh(); } };      // wait(true) while the company check runs, wait(false) when it has answered (or failed)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })(window);

@@ -23,8 +23,7 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
 
 /* a computer: a white top bar with the logo at the left, a sidebar under it with the functions and, at its bottom, the person */
 @media (min-width: 960px) {
-  .top .wrap { max-width: none; padding: 0 28px 0 20px; }          /* the logo at the left edge, the buttons at the right edge, on the white top bar */
-  #who { display: none !important; }          /* the account is at the bottom of the sidebar */
+  .top .wrap { max-width: none; padding: 0 28px 0 24px; }          /* the logo at the left edge (24 px: in line with the icons in the sidebar), the buttons at the right edge, on the white top bar */
   body:not(.locked) .stepper { padding-left: calc(232px + 20px); }
   .hubnav { top: calc(67px + var(--tb)); right: auto; bottom: 0; width: 232px; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 16px 12px 12px; background: #fff; border-top: 0; border-right: 1px solid var(--line); overflow-y: auto; }
   .hn-tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 42px; padding: 8px 12px; font-size: 14.5px; }
