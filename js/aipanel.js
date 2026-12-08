@@ -18,7 +18,7 @@
     const s = P.state();
     b.innerHTML = `<i class="aidot ${s}"></i>Claude`;
     b.title = `Claude: ${LABEL[s].toLowerCase()}. Click to set it up.`;
-    b.hidden = pending || s === 'team';      // connected through the company: nothing to set up, so no button; it comes back whenever something needs a look. While the company check is still running it stays out too, so it never flashes "Not connected". "Claude settings" in the account menu always opens the panel
+    b.hidden = pending || s === 'team' || s === 'ok';      // connected (through the company, or with a key of their own that tested fine): nothing to set up, so no button; it comes back whenever something needs a look. While the company check is still running it stays out too, so it never flashes "Not connected". "Claude settings" in the account menu always opens the panel
   }
   // the line on the Files step must say truthfully where photos go
   function refreshPrivacy() {
