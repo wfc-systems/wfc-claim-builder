@@ -133,7 +133,7 @@ The **Leave application** tab fills the WFC leave form: employee name, type (ann
 
 ## Home and Apps (the hub)
 
-After sign-in Flow opens on **Home**: a blue header with three numbers from this device (name cards, meetings, the claim), what is due today, **Your apps** as colour-coded tiles with a status line (Sales blue, HR violet), and the latest name cards. **Apps** lists every function grouped by category: **Sales** (Name cards) and **HR** (Leave, Claims). **Me** shows the account menu entries. On a phone the three are a tab bar at the bottom; on a computer they are a sidebar. Each page has its own address (`#/home`, `#/apps`, `#/me`, `#/sales/cards`, `#/hr/leave`, `#/hr/claim`), so the Back button works. Code: `js/hub.js` and `css/hub.css`. To add a function, add one entry to `CATEGORIES` in `js/hub.js` and its view in `index.html` and `showView` in `js/app.js`. Test: `node tests/hub.test.js`. Nothing about how a function works, or what is stored, changed.
+After sign-in Flow opens on **Home** (what is due today, quick actions, a few numbers from this device). **Apps** lists every function grouped by category: **Sales** (Name cards) and **HR** (Leave, Claims). **Me** shows the account menu entries. On a phone the three are a tab bar at the bottom; on a computer they are a sidebar. Each page has its own address (`#/home`, `#/apps`, `#/me`, `#/sales/cards`, `#/hr/leave`, `#/hr/claim`), so the Back button works. Code: `js/hub.js` and `css/hub.css`. To add a function, add one entry to `CATEGORIES` in `js/hub.js` and its view in `index.html` and `showView` in `js/app.js`. Test: `node tests/hub.test.js`. Nothing about how a function works, or what is stored, changed.
 
 ## Name cards
 

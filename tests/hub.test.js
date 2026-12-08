@@ -49,22 +49,4 @@ ok('Today lists the claim, an unfinished claim, and up to three meetings', () =>
   const m = Hub.todayItems({ meetings: [1, 2, 3, 4].map((n) => ({ name: n === 2 ? '' : 'Mei Ling ' + n, label: 'Today 3:00 PM' })) });
   assert.strictEqual(m.length, 3); assert.strictEqual(m[0].text, 'Meet Mei Ling 1'); assert.deepStrictEqual(m[0].sub, ['Today 3:00 PM']); assert.strictEqual(m[1].text, 'Meet a contact'); assert.strictEqual(m[0].go, 'sales/cards');
 });
-ok('the three numbers and the app tiles say where the claim stands', () => {
-  const due = (daysLeft, open = true) => ({ month: '2026-11', label: 'November', due: '15 December', daysLeft, open });
-  assert.deepStrictEqual(Hub.claimStat(due(7), false), { label: 'Claim due in', value: '7', unit: 'days', tone: '' });
-  assert.deepStrictEqual(Hub.claimStat(due(1), false), { label: 'Claim due in', value: '1', unit: 'day', tone: 'warn' });
-  assert.deepStrictEqual(Hub.claimStat(due(0), false), { label: 'Claim due', value: 'Today', unit: '', tone: 'warn' });
-  assert.deepStrictEqual(Hub.claimStat(due(7), true), { label: 'November claim', value: 'Sent', unit: '', tone: 'ok' });
-  assert.deepStrictEqual(Hub.claimStat(due(-3, false), false), { label: 'Claim', value: 'None due', unit: '', tone: '' });
-  assert.deepStrictEqual(Hub.claimStat(null, false), { label: 'Claim', value: 'None due', unit: '', tone: '' });
-  assert.strictEqual(Hub.shortDue('15 December'), '15 Dec');
-  assert.deepStrictEqual(Hub.tileStatus('sales/cards', { count: 12 }), { text: '12 saved', tone: '' });
-  assert.strictEqual(Hub.tileStatus('sales/cards', { count: 0 }).text, 'Scan your first');
-  assert.strictEqual(Hub.tileStatus('hr/claim', { due: due(7) }).text, 'Due 15 Dec');
-  assert.strictEqual(Hub.tileStatus('hr/claim', { due: due(2) }).tone, 'warn');
-  assert.strictEqual(Hub.tileStatus('hr/claim', { due: due(7), claimed: true }).text, 'Sent');
-  assert.strictEqual(Hub.tileStatus('hr/claim', { due: due(-3, false) }).text, 'Not due');
-  assert.strictEqual(Hub.initials('Tan Mei Ling'), 'TM'); assert.strictEqual(Hub.initials('  '), '?'); assert.strictEqual(Hub.initials(''), '?');
-  Hub.CATEGORIES.forEach((c) => assert.ok(['blue', 'violet', 'green'].includes(c.tone), c.id + ' has a colour'));
-});
 console.log('hub tests passed');
