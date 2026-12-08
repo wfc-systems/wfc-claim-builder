@@ -23,9 +23,7 @@ button.link.qt-del { color: var(--bad); }
 .qt-fgrid label.f small:empty { display: none; }
 .qt-q1 { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(216px, 1.3fr) minmax(150px, .9fr); }
 .qt-two { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
-.qt-dlv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.qt-dlv label { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
-.qt-dlv label small { font-weight: 500; color: var(--faint); }
+.qt-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 860px) {
   .qt-q1 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qt-q1 > :nth-child(1), .qt-q1 > :nth-child(3) { grid-column: 1 / -1; }          /* the client on a line of its own, then attention and date side by side, then the number */
@@ -33,6 +31,7 @@ button.link.qt-del { color: var(--bad); }
   .qt-q1 > :nth-child(4) { order: 3; }
 }
 @media (max-width: 640px) { .qt-fgrid .qt-span2 { grid-column: auto; } .qt-three { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .qt-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* "Terms and contact" folds away */
 .qt-fold { margin: 2px 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
