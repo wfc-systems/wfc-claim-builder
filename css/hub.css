@@ -26,7 +26,6 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
   .top .wrap { max-width: none; padding: 0 28px 0 20px; }          /* the logo at the left edge, the buttons at the right edge, on the white top bar */
   #who { display: none !important; }          /* the account is at the bottom of the sidebar */
   body:not(.locked) .stepper { padding-left: calc(232px + 20px); }
-  body:not(.locked) .stepper ol { margin-left: 0; }
   .hubnav { top: calc(67px + var(--tb)); right: auto; bottom: 0; width: 232px; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 16px 12px 12px; background: #fff; border-top: 0; border-right: 1px solid var(--line); overflow-y: auto; }
   .hn-tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 42px; padding: 8px 12px; font-size: 14.5px; }
   .hn-tab[aria-current=page] { background: var(--blue-100); }
@@ -47,8 +46,10 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
   .hn-out { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: none; border: 0; border-radius: 10px; color: var(--muted); }
   .hn-out:hover { color: var(--blue); }
   .hn-out svg { width: 20px; height: 20px; }
-  body:not(.locked) main.wrap { margin-left: 232px; margin-right: auto; padding-bottom: 96px; }          /* the page starts right beside the sidebar */
-  body:not(.locked) .installbar { justify-content: flex-start; padding-left: calc(232px + 20px); }
+  /* the page sits in the middle of the space beside the sidebar, in a column no wider than the claim step bar */
+  body:not(.locked) main.wrap { margin-left: 232px; margin-right: 0; max-width: none; justify-items: center; padding-bottom: 96px; }
+  body:not(.locked) main.wrap > * { width: 100%; max-width: 960px; }
+  body:not(.locked) .installbar { padding-left: 232px; }          /* the reminder and install bars centre in the same space */
   .fnbar { display: none; }
 }
 
