@@ -55,6 +55,23 @@
 .cd-notes { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
 button.link.cd-del { color: var(--bad); padding-left: 0; }
 
+/* the contact page shows its details as read-only fields, laid out like the edit form */
+.cd-view { margin-top: 6px; }
+.cd-info { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 12px 14px; background: #f6f7fb; border-radius: 10px; }
+.cd-k { font-size: 13px; font-weight: 600; color: #44527a; }
+.cd-v { min-height: 22px; overflow-wrap: anywhere; color: var(--ink); }
+.cd-v a { color: var(--blue); font-weight: 600; }
+.cd-none { color: var(--faint); }
+.cd-viewcard { margin: 12px 0 0; }
+.cd-viewcard .link { padding-left: 0; font-weight: 600; }
+.cd-dlg { width: min(560px, 94vw); max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 27, 62, .28); overflow: auto; }
+.cd-dlg::backdrop { background: rgba(13, 27, 62, .4); }
+.cd-dlgh { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--line); }
+.cd-x { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 10px; }
+.cd-x:hover { background: var(--blue-50); }
+.cd-dlg .cd-photos { padding: 0 20px 20px; margin: 16px 0 0; }
+.cd-dlg .cd-photos img { max-width: 100%; max-height: none; }
+
 .cd-spin { width: 34px; height: 34px; margin: 10px auto; border-radius: 50%; border: 3px solid var(--blue-100); border-top-color: var(--blue); animation: cd-turn .8s linear infinite; }
 @keyframes cd-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cd-spin { animation-duration: 3s; } }

@@ -144,7 +144,17 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
   const msgBox = '<p class="note warn" id="cdMsg" role="status" hidden></p>';
   const back = '<button class="link cd-back" type="button" data-go="home">&lsaquo; All name cards</button>';
   const page = (title, sub, body) => `${back}<section class="card"><h2>${esc(title)}</h2>${sub ? `<p class="muted cd-sub">${esc(sub)}</p>` : ''}${msgBox}${body}</section>`;
-  const fileInputs = '<input type="file" id="cdCamera" accept="image/*" capture="environment" hidden><input type="file" id="cdPick" accept="image/*" hidden>';
+  const photosHtml = (c) => c.photo ? `<div class="cd-photos"><img src="${photoUrl(c.photo)}" alt="Front of the name card">${c.back ? `<img src="${photoUrl(c.back)}" alt="Back of the name card">` : ''}</div>` : '';
+  /* a saved name card photo is kept out of the way: a button opens it */
+  const cardBtn = '<p class="cd-viewcard"><button class="link" type="button" id="cdPhoto">View name card</button></p>';
+  function showCard(c) {
+    const d = doc.createElement('dialog'); d.className = 'cd-dlg';
+    d.innerHTML = `<div class="cd-dlgh"><b>Name card</b><button type="button" class="cd-x" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${photosHtml(c)}`;
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.cd-x')) d.close(); });
+    d.addEventListener('close', () => d.remove());
+    doc.body.append(d); d.showModal();
+  }
+  const fileInputs ='<input type="file" id="cdCamera" accept="image/*" capture="environment" hidden><input type="file" id="cdPick" accept="image/*" hidden>';
 
   function go(screen, id) { S.screen = screen; S.id = id || null; render(); root.scrollTo(0, 0); }
   function render() {
@@ -214,7 +224,7 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       if (!c) return go('home');
       view.innerHTML = page(S.id ? 'Edit contact' : 'Check the details', 'Correct anything that was read wrongly.',
         `${c.warning ? `<p class="note warn">${esc(c.warning)}</p>` : ''}
-        ${c.photo ? `<div class="cd-photos"><img src="${photoUrl(c.photo)}" alt="Front of the name card">${c.back ? `<img src="${photoUrl(c.back)}" alt="Back of the name card">` : ''}</div>` : ''}
+        ${S.id ? '' : photosHtml(c)}
         ${!S.id && c.photo && !c.back ? '<button class="link" type="button" id="cdAddBack">+ Add the back of the card</button><input type="file" id="cdBack" accept="image/*" capture="environment" hidden>' : ''}
         <form class="cd-form">
           ${field('Name', 'name', c.name, 'required autocomplete="off"')}
@@ -223,8 +233,10 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           ${field('Mobile number', 'phone', c.phone, 'inputmode="tel" autocomplete="off"')}
           ${field('Email', 'email', c.email, 'autocomplete="off"', 'email')}
           <label class="f cd-wide">Notes<textarea name="notes" rows="2" placeholder="What they are interested in">${esc(c.notes)}</textarea></label>
-          <div class="cd-actions cd-wide"><button class="primary">${S.id ? 'Save changes' : 'Next: pick date and time'}</button></div>
-        </form>`);
+          <div class="cd-actions cd-wide"><button class="primary">${S.id ? 'Save changes' : 'Next: pick date and time'}</button>${S.id ? `<button class="ghost" type="button" data-go="contact" data-id="${esc(c.id)}">Cancel</button>` : ''}</div>
+        </form>
+        ${S.id && c.photo ? cardBtn : ''}`);
+      if ($('#cdPhoto')) $('#cdPhoto').onclick = () => showCard(c);
       const form = $('form');
       if ($('#cdAddBack')) {
         $('#cdAddBack').onclick = () => $('#cdBack').click();
@@ -317,9 +329,16 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       const c = contact(S.id);
       if (!c) return go('home');
       const id = esc(c.id);
-      view.innerHTML = page(c.name || 'No name', [c.jobTitle, c.company].filter(Boolean).join(' · '),
-        `<p class="cd-lines">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, '').replace(/^\+0/, '0'))}">${esc(c.phone)}</a>` : ''}${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</p>
-        ${c.notes ? `<p class="cd-notes">${esc(c.notes)}</p>` : ''}
+      const row = (label, v, wide) => `<div class="cd-info${wide ? ' cd-wide' : ''}"><span class="cd-k">${label}</span><span class="cd-v">${v || '<span class="cd-none">Not added</span>'}</span></div>`;
+      view.innerHTML = page('Contact details', '',
+        `<div class="cd-form cd-view">
+          ${row('Name', esc(c.name))}${row('Company', esc(c.company))}${row('Job title', esc(c.jobTitle))}
+          ${row('Mobile number', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, '').replace(/^\+0/, '0'))}">${esc(c.phone)}</a>` : '')}
+          ${row('Email', c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '')}
+          ${row('Notes', c.notes ? `<span class="cd-notes">${esc(c.notes)}</span>` : '', true)}
+        </div>
+        ${c.photo ? cardBtn : ''}
+        <h3 class="cd-h3">Appointment</h3>
         ${c.when ? `<p><b>${esc(fmtDate(c.when))}, ${esc(fmtTime(c.when))}</b>${c.place ? ` · ${esc(c.place)}` : ''}<br><span class="status ${c.done || c.sentAt ? 'ok' : 'warn'}">${c.done ? 'Met' : c.sentAt ? 'Message sent' : 'Message not sent'}</span></p>` : '<p class="muted">No appointment yet.</p>'}
         <div class="cd-actions">
           <button class="primary" type="button" data-go="book" data-id="${id}">${c.when ? 'Change date and time' : 'Make appointment'}</button>
@@ -327,8 +346,8 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           ${c.when && !c.done ? '<button class="ghost" type="button" id="cdDone">Mark as met</button>' : ''}
           <button class="ghost" type="button" data-go="check" data-id="${id}">Edit details</button>
         </div>
-        ${c.photo ? `<div class="cd-photos"><img src="${photoUrl(c.photo)}" alt="Front of the name card">${c.back ? `<img src="${photoUrl(c.back)}" alt="Back of the name card">` : ''}</div>` : ''}
         <p class="hint"><button class="link cd-del" type="button" id="cdDel">Delete this contact</button></p>`);
+      if ($('#cdPhoto')) $('#cdPhoto').onclick = () => showCard(c);
       if ($('#cdDone')) $('#cdDone').onclick = async () => { if (await save(Object.assign({}, c, { done: true }))) render(); };
       $('#cdDel').onclick = async () => {
         if (!root.confirm(`Delete ${c.name || 'this contact'}? This cannot be undone.`)) return;

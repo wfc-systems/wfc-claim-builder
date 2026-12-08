@@ -1,5 +1,5 @@
 /* Flow: the Quotations function (Sales), laid out like the Quotation page of the Yutech admin dashboard: one form (client, attention, number, date, delivery,
-   mark-up, tax, terms, an items table, totals, Save / Preview / print) with the saved quotations beside it, and Clients and Company details as dialogs.
+   mark-up, tax, terms, an items table, totals, Save / Preview / print) and the saved quotations, Clients and Company details as dialogs.
    The rules live in js/quotation.js (tested in Node); this file is only the screen. Everything stays on this device: localStorage "quo-list:<email>",
    "quo-clients:<email>" and "quo-settings:<email>". Nothing is sent anywhere (the PDF and the email draft come in later steps). */
 (function (root) {
@@ -48,7 +48,7 @@
     const k = (label, key, extra) => `<label class="f">${label}<input ${ty(extra)} data-k="${key}" ${extra || ''}></label>`;
     const ta = (label, key, ph) => `<label class="f">${label}<textarea data-k="${key}" rows="2" ${ph ? `placeholder="${ph}"` : ''}></textarea></label>`;
     return `<div class="qt-wrap"><div class="qt-main"><section class="card"><h2><span id="qtTitle">New quotation</span><span class="qt-grow"></span>
-        <button class="ghost qt-sm" type="button" data-act="company" title="The letterhead and your own details">Company details</button><button class="ghost qt-sm" type="button" data-act="clients" title="Fill in each client once: address, contact, terms">Clients</button><button class="ghost qt-sm" type="button" data-act="clear">Clear</button></h2>
+        <button class="ghost qt-sm" type="button" data-act="saved" id="qtSavedBtn" title="Your saved quotations">Saved quotations</button><button class="ghost qt-sm" type="button" data-act="company" title="The letterhead and your own details">Company details</button><button class="ghost qt-sm" type="button" data-act="clients" title="Fill in each client once: address, contact, terms">Clients</button><button class="ghost qt-sm" type="button" data-act="clear">Clear</button></h2>
       <p class="note warn" id="qtMsg" role="status" hidden></p><div id="qtSetup"></div>
       <div class="qt-fgrid qt-q1"><label class="f">Client<select data-k="client_id" id="qtClient"></select></label>${k('Attention', 'attn', 'placeholder="e.g. Mr. Fujimoto"')}${k('Quotation no.', 'quo_no', 'autocomplete="off" title="Filled in for you. Type to change it; add R for a revision."')}${k('Date', 'date', 'type="date"')}</div>
       <div class="qt-fgrid"><div class="f qt-span2"><span class="qt-lbl">Delivery period</span><div class="qt-dlv"><input type="text" data-k="delivery_from" inputmode="decimal" placeholder="3" autocomplete="off" aria-label="Delivery period, from"><span aria-hidden="true">&ndash;</span><input type="text" data-k="delivery_to" inputmode="decimal" placeholder="to (optional)" autocomplete="off" aria-label="Delivery period, up to"><select data-k="delivery_unit" aria-label="Weeks or days"><option value="weeks">weeks</option><option value="days">days</option></select></div></div>
@@ -61,8 +61,7 @@
       <div class="qt-tbl"><table class="qt-items"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th class="qt-r" title="What the supplier charges per unit. Only you see it.">Cost</th><th class="qt-r">Unit price</th><th class="qt-r">Total</th><th></th></tr></thead><tbody id="qtItems"></tbody></table></div>
       <div class="qt-row"><button class="ghost qt-sm" type="button" data-act="add-item">+ Add item</button></div>
       <div class="qt-tot" id="qtTot" aria-live="polite"></div><div class="qt-internal" id="qtInt" hidden></div>
-      <div class="qt-actions"><button class="primary" type="button" data-act="save">Save</button><button class="ghost" type="button" data-act="preview">Preview / print</button></div></section></div>
-      <aside class="qt-aside"><section class="card"><h2>Saved quotations</h2><p class="qt-muted qt-note">Kept on this phone or computer only. The prices and customer names are not sent anywhere. If this browser's data is cleared, they are gone.</p><div id="qtList"></div></section></aside></div>`;
+      <div class="qt-actions"><button class="primary" type="button" data-act="save">Save</button><button class="ghost" type="button" data-act="preview">Preview / print</button></div></section></div></div>`;
   }
 
   function fillForm() {
@@ -104,9 +103,15 @@
     if (m) int.innerHTML = `Supplier cost <b>${c} ${money(m.cost)}</b> &middot; profit <b>${c} ${money(m.profit)}</b> &middot; margin ${m.margin.toFixed(1)}% of the selling price <span class="qt-dim">(only you see this)</span>`;
     S.d.items.forEach((it, i) => paintItem(i));
   }
+  /* the saved quotations are not on the page: the "Saved quotations" button opens them in a dialog */
   function renderList() {
+    $('#qtSavedBtn').textContent = S.list.length ? `Saved quotations (${S.list.length})` : 'Saved quotations';
+    const box = dlg && dlg.open && D.saved && dlg.querySelector('#qtList'); if (box) box.innerHTML = listHtml();
+  }
+  const savedDialog = () => { D = { saved: true }; modal('Saved quotations', `<p class="qt-muted qt-note" style="margin-top:0">Kept on this phone or computer only. The prices and customer names are not sent anywhere. If this browser's data is cleared, they are gone.</p><div id="qtList">${listHtml()}</div>`, '<button class="ghost" type="button" data-d="close">Close</button>', true); };
+  function listHtml() {
     const list = S.list.slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
-    $('#qtList').innerHTML = list.length ? list.map((q) => `<div class="qt-q" data-id="${q.id}"><div class="qt-row"><b>${esc(q.quo_no)}</b><span class="qt-grow"></span><span>${esc(q.data.currency)} ${money(q.total)}</span></div>
+    return list.length ? list.map((q) => `<div class="qt-q" data-id="${q.id}"><div class="qt-row"><b>${esc(q.quo_no)}</b><span class="qt-grow"></span><span>${esc(q.data.currency)} ${money(q.total)}</span></div>
       <div class="qt-muted">${esc(q.data.client.name || 'No client')} &middot; ${esc(Q.dmy(q.date))}</div>
       <div class="qt-row qt-acts"><select data-status aria-label="Status">${Q.STATUSES.map((s) => `<option value="${s}" ${s === q.status ? 'selected' : ''}>${esc(LABEL[s])}</option>`).join('')}</select>
         <button class="ghost qt-sm" type="button" data-act="edit">Edit</button><button class="ghost qt-sm" type="button" data-act="print">Print</button><button class="ghost qt-sm" type="button" data-act="revise" title="Copy as a new revision (adds R to the number)">Revise</button><button class="link qt-del" type="button" data-act="del" aria-label="Delete quotation">&#10005;</button></div></div>`).join('')
@@ -117,11 +122,17 @@
   function modal(title, body, foot, wide) {
     if (!dlg) {
       dlg = doc.createElement('dialog'); doc.body.append(dlg);
-      dlg.addEventListener('click', (e) => { if (e.target === dlg) return dlg.close(); const a = e.target.closest('[data-d]'); if (a && DACT[a.dataset.d]) DACT[a.dataset.d](a); });
+      dlg.addEventListener('click', (e) => {
+        if (e.target === dlg) return dlg.close();
+        const a = e.target.closest('[data-d]'); if (a && DACT[a.dataset.d]) return DACT[a.dataset.d](a);
+        const x = D.saved && e.target.closest('[data-act]');                    // a button in the saved list does what it does on the page; editing or revising also closes the list
+        if (x && ACT[x.dataset.act]) { ACT[x.dataset.act](x); if (x.dataset.act === 'edit' || x.dataset.act === 'revise') dlg.close(); }
+      });
+      dlg.addEventListener('change', (e) => { const t = e.target; if (D.saved && t.hasAttribute('data-status')) { rowOf(t).status = t.value; if (!write(KL(), S.list)) say(FULL); } });
       dlg.addEventListener('close', () => { dlg.innerHTML = ''; D = {}; });
     }
     dlg.className = 'qt-dlg' + (wide ? ' wide' : '');
-    dlg.innerHTML = `<div class="qt-dh"><h2>${esc(title)}</h2><button class="qt-close" type="button" data-d="close" aria-label="Close">&times;</button></div><div class="qt-db">${body}</div><div class="qt-df">${foot}</div>`;
+    dlg.innerHTML = `<div class="qt-dh"><h2>${esc(title)}</h2><button class="qt-close" type="button" data-d="close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="qt-db">${body}</div><div class="qt-df">${foot}</div>`;
     if (!dlg.open) dlg.showModal();
   }
   const dmsg = '<p class="note warn" id="qtDmsg" role="status" hidden></p>';
@@ -298,10 +309,10 @@
   }
   function companyDialog() {
     const s = S.set, g = (label, key, extra) => `<label class="f">${label}<input ${ty(extra)} name="${key}" value="${esc(s[key])}" ${extra || ''}></label>`;
-    modal('Company details', `${dmsg}<h3>Letterhead (printed at the top)</h3><div class="qt-fgrid">${g('Company name', 'company_name')}${g('Legal name (for the signature)', 'legal_name')}
+    modal('Company details', `${dmsg}<h3>Letterhead (printed at the top)</h3><div class="qt-fgrid qt-two">${g('Company name', 'company_name')}${g('Legal name (for the signature)', 'legal_name')}
         <label class="f qt-span2">Address<textarea name="company_address" rows="3">${esc(s.company_address)}</textarea></label>${g('Telephone (optional)', 'company_tel', 'type="text" inputmode="tel"')}${g('Email', 'company_email', 'type="email"')}</div>
-      <h3>You</h3><div class="qt-fgrid">${g('Your name, as signed', 'signer')}${g('Your contact name', 'contact_name')}${g('Your mobile number', 'contact_phone', 'type="text" inputmode="tel"')}</div>
-      <h3>Defaults for a new quotation</h3><div class="qt-fgrid">${g('Offer valid (days)', 'validity_days', 'inputmode="numeric"')}${g('Payment terms (days)', 'credit_days', 'inputmode="numeric"')}${g('Mark-up on cost (%)', 'default_markup', 'inputmode="decimal"')}${g('Delivery terms', 'delivery_terms')}${g('Next quotation number', 'quo_seq', 'inputmode="numeric"')}</div>
+      <h3>You</h3><div class="qt-fgrid qt-three">${g('Your name, as signed', 'signer')}${g('Your contact name', 'contact_name')}${g('Your mobile number', 'contact_phone', 'type="text" inputmode="tel"')}</div>
+      <h3>Defaults for a new quotation</h3><div class="qt-fgrid qt-three">${g('Offer valid (days)', 'validity_days', 'inputmode="numeric"')}${g('Payment terms (days)', 'credit_days', 'inputmode="numeric"')}${g('Mark-up on cost (%)', 'default_markup', 'inputmode="decimal"')}<div class="qt-span2">${g('Delivery terms', 'delivery_terms')}</div>${g('Next quotation number', 'quo_seq', 'inputmode="numeric"')}</div>
       <p class="qt-muted qt-note">Kept on this device only. The company name, address and legal name are the letterhead; your email, mobile number and name are typed here once and are not in the website's code. The running number is kept on this device: another tool that also numbers quotations (such as the Yutech dashboard) does not share it, so set it to the next number that is still free.</p>`,
       '<button class="primary" type="button" data-d="save-company">Save</button><button class="ghost" type="button" data-d="close">Cancel</button>', true);
   }
@@ -377,6 +388,7 @@
   /* ---------- what the buttons do ---------- */
   const rowOf = (el) => rec(el.closest('[data-id]').dataset.id);
   const ACT = {
+    saved: savedDialog,
     company: companyDialog,
     clients: clientsDialog,
     clear: () => { S.d = Q.blank(S.set, today()); S.id = null; S.auto = true; renumber(); fillForm(); say(''); },

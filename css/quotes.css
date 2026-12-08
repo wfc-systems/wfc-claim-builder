@@ -12,15 +12,12 @@
 button.link.qt-del { color: var(--bad); }
 .qt-lbl { font-size: 13px; color: #44527a; font-weight: 600; }
 
-/* the page: the form, and the saved quotations beside it on a wide screen (below it otherwise) */
+/* the page: the form (the saved quotations open in a dialog) */
 .qt-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (min-width: 1240px) {
-  body:not(.locked) main.wrap > #viewQuotes { max-width: 1180px; }
-  .qt-wrap { grid-template-columns: minmax(0, 1fr) 300px; }
-}
 
 /* fields */
-.qt-fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 16px 18px; margin-bottom: 16px; }
+.qt-fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 16px 18px; margin-bottom: 16px; align-items: start; }
+.qt-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .qt-fgrid .qt-span2 { grid-column: span 2; }
 .qt-fgrid label.f small { font-weight: 500; color: var(--muted); min-height: 1em; }
 .qt-fgrid label.f small:empty { display: none; }
@@ -29,7 +26,7 @@ button.link.qt-del { color: var(--bad); }
 .qt-dlv { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr) 100px; gap: 8px; align-items: center; }
 .qt-dlv > span { color: var(--muted); }
 @media (max-width: 860px) { .qt-q1 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .qt-fgrid .qt-span2 { grid-column: auto; } }
+@media (max-width: 640px) { .qt-fgrid .qt-span2 { grid-column: auto; } .qt-three { grid-template-columns: minmax(0, 1fr); } }
 
 /* "Terms and contact" folds away */
 .qt-fold { margin: 2px 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -105,7 +102,7 @@ button.link.qt-del { color: var(--bad); }
 .qt-dlg::backdrop { background: rgba(13, 27, 62, .4); }
 .qt-dh { display: flex; justify-content: space-between; align-items: center; padding: 14px 22px; border-bottom: 1px solid var(--line); }
 .qt-dh h2 { margin: 0; font-size: 16px; }
-.qt-close { width: 44px; height: 44px; margin-right: -10px; font-size: 24px; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 10px; }
+.qt-close { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 10px; }
 .qt-close:hover { background: var(--blue-50); }
 .qt-db { padding: 18px 22px; }
 .qt-db h3 { margin: 22px 0 10px; font-size: 12.5px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
@@ -143,3 +140,4 @@ button.link.qt-del { color: var(--bad); }
 .qt-rte:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-50); }
 .qt-rte:empty::before { content: attr(data-ph); color: #8a94a8; white-space: pre-line; pointer-events: none; }
 .qt-tb .qt-pop[hidden] { display: none; }
+.qt-dlg textarea, #viewQuotes textarea { font: inherit; }
