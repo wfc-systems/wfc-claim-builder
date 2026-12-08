@@ -19,6 +19,7 @@
     claim: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
     chevron: '<path d="M9 6l6 6-6 6"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
+    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
   };
 
   /* the categories and what is in them */
@@ -93,6 +94,7 @@
       const on = b.dataset.key === route.key || (tab && b.dataset.key === 'apps' && !!route.fn);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    paintUser();
     $('#fnBar').hidden = !route.fn;
     doc.body.classList.toggle('at-home', route.view === 'home');          // Home already says what is due, so the slim reminder bar is hidden there
     if (route.view === 'home') paintHome(); else if (route.view === 'apps') paintApps(); else if (route.view === 'me') paintMe();
@@ -161,13 +163,25 @@
     );
   }
 
+  /* the person at the bottom of the sidebar (computer only): opens Me; the arrow signs out, the same as the account menu */
+  function paintUser() {
+    const user = root.Auth && root.Auth.get(), name = (user && user.name) || '', email = (user && user.email) || '';
+    const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+    set('#hnAv', (name ? name.split(/s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('') : (email[0] || 'G')).toUpperCase());
+    set('#hnName', name || 'Guest'); set('#hnSub', email || 'Not signed in');
+    const out = $('#hnOut'); if (out) { const t = email ? 'Sign out' : 'Sign in'; out.title = t; out.setAttribute('aria-label', t); }
+  }
+
   function buildNav() {
     const tab = (key, label, cls) => h('button', { class: 'hn-tab ' + cls, type: 'button', 'data-key': key, onclick: () => go(key) }, ic(key), h('span', {}, label));
     $('#hubNav').replaceChildren(
       tab('home', 'Home', 'hn-home'), tab('apps', 'Apps', 'hn-apps'),
       h('div', { class: 'hn-cats' }, CATEGORIES.map((c) => h('div', { class: 'hn-cat' }, h('p', { class: 'hn-head' }, c.name),
         c.fns.map((f) => h('button', { class: 'hn-fn', type: 'button', 'data-key': `${c.id}/${f.id}`, onclick: () => go(`${c.id}/${f.id}`) }, ic(f.icon), f.name))))),
-      tab('me', 'Me', 'hn-me'));
+      tab('me', 'Me', 'hn-me'),
+      h('div', { class: 'hn-user' },
+        h('button', { class: 'hn-who', type: 'button', onclick: () => go('me') }, h('span', { class: 'hb-av', id: 'hnAv', 'aria-hidden': 'true' }), h('span', { class: 'hn-wtext' }, h('b', { id: 'hnName' }), h('small', { id: 'hnSub' }))),
+        h('button', { class: 'hn-out', id: 'hnOut', type: 'button', onclick: () => $('#btnSignOut').click() }, ic('out'))));
     $('#fnBar').replaceChildren(h('button', { class: 'link', type: 'button', onclick: () => go('apps') }, ic('back'), 'Apps'));
   }
 
