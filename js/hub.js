@@ -26,7 +26,7 @@
   /* the categories and what is in them */
   const CATEGORIES = [
     { id: 'sales', name: 'Sales', icon: 'sales', fns: [
-      { id: 'cards', name: 'Name cards', view: 'cards', icon: 'cards', desc: 'Scan a card, book a meeting, send an intro.' },
+      { id: 'cards', name: 'Clients', view: 'cards', icon: 'cards', desc: 'Your clients. Scan a name card, book a meeting, send an intro.' },
       { id: 'quotation', name: 'Quotations', view: 'quotes', icon: 'quote', desc: 'Price the items, add your mark-up, preview the sheet.' },
     ] },
     { id: 'hr', name: 'HR', icon: 'hr', fns: [
@@ -121,7 +121,7 @@
         items.length ? h('div', { class: 'hb-list' }, items.map(row)) : h('p', { class: 'hint' }, 'You are all caught up.')),
       h('section', { 'aria-label': 'Quick actions' }, h('div', { class: 'hb-tiles' }, tile('sales/cards', 'cards', 'Scan card'), tile('hr/claim', 'claim', 'New claim'), tile('hr/leave', 'leave', 'Apply leave'))),
       stats ? h('section', { 'aria-label': 'Your numbers' }, h('div', { class: 'hb-metrics' },
-        h('div', { class: 'hb-metric' }, h('span', {}, 'Name cards saved'), h('b', {}, String(stats.count))),
+        h('div', { class: 'hb-metric' }, h('span', {}, 'Clients saved'), h('b', {}, String(stats.count))),
         h('div', { class: 'hb-metric' }, h('span', {}, 'Meetings coming up'), h('b', {}, String(stats.upcoming.length))))) : null,
     );
   }

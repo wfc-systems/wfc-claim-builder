@@ -17,7 +17,7 @@ ok('the address opens the right page, and nonsense opens nothing', () => {
   assert.strictEqual(Hub.parseRoute('#/apps').view, 'apps');
   assert.strictEqual(Hub.parseRoute('#/me').view, 'me');
   const r = Hub.parseRoute('#/sales/cards');
-  assert.strictEqual(r.view, 'cards'); assert.strictEqual(r.cat.id, 'sales'); assert.strictEqual(r.fn.name, 'Name cards');
+  assert.strictEqual(r.view, 'cards'); assert.strictEqual(r.cat.id, 'sales'); assert.strictEqual(r.fn.name, 'Clients');
   assert.strictEqual(Hub.parseRoute('#/hr/leave').view, 'leave');
   assert.strictEqual(Hub.parseRoute('#/hr/claim/').view, 'claim');
   ['', '#', '#/', '#/sales', '#/nope', '#/hr/cards', '#leave', null, undefined].forEach((x) => assert.strictEqual(Hub.parseRoute(x), null, String(x)));
