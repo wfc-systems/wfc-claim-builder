@@ -17,6 +17,7 @@
     cards: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.8-2.2 5.2-2.2 6 0M14 10h4M14 14h4"/>',
     leave: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     claim: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    quote: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
     chevron: '<path d="M9 6l6 6-6 6"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
     out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
@@ -26,6 +27,7 @@
   const CATEGORIES = [
     { id: 'sales', name: 'Sales', icon: 'sales', fns: [
       { id: 'cards', name: 'Name cards', view: 'cards', icon: 'cards', desc: 'Scan a card, book a meeting, send an intro.' },
+      { id: 'quotation', name: 'Quotations', view: 'quotes', icon: 'quote', desc: 'Price the items, add your mark-up, preview the sheet.' },
     ] },
     { id: 'hr', name: 'HR', icon: 'hr', fns: [
       { id: 'leave', name: 'Leave', view: 'leave', icon: 'leave', desc: 'Apply for leave. Add your MC and the dates fill in.' },
