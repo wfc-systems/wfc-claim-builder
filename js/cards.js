@@ -344,9 +344,15 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           <button class="primary" type="button" data-go="book" data-id="${id}">${c.when ? 'Change date and time' : 'Make appointment'}</button>
           <button class="ghost" type="button" data-go="send" data-id="${id}">Message and calendar</button>
           ${c.when && !c.done ? '<button class="ghost" type="button" id="cdDone">Mark as met</button>' : ''}
-          <button class="ghost" type="button" data-go="check" data-id="${id}">Edit details</button>
         </div>
-        <p class="hint"><button class="link cd-del" type="button" id="cdDel">Delete this contact</button></p>`);
+        <div class="cd-more"><button type="button" class="cd-dots" id="cdMore" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+          <div class="cd-menu" id="cdMenu" role="menu" hidden><button type="button" role="menuitem" data-go="check" data-id="${id}">Edit details</button><button type="button" role="menuitem" class="cd-del" id="cdDel">Delete contact</button></div></div>`);
+      const menu = $('#cdMenu'), dots = $('#cdMore');
+      const shut = () => { menu.hidden = true; dots.setAttribute('aria-expanded', 'false'); };
+      dots.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; dots.setAttribute('aria-expanded', String(!menu.hidden)); };
+      const away = (e) => { if (!menu.isConnected) return doc.removeEventListener('click', away); if (!e.target.closest('.cd-more')) shut(); };
+      doc.addEventListener('click', away);
+      menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); dots.focus(); } });
       if ($('#cdPhoto')) $('#cdPhoto').onclick = () => showCard(c);
       if ($('#cdDone')) $('#cdDone').onclick = async () => { if (await save(Object.assign({}, c, { done: true }))) render(); };
       $('#cdDel').onclick = async () => {
