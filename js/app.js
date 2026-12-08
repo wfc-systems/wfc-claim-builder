@@ -2192,7 +2192,7 @@
     const bar = $('#remindBar');
     const t = window.Remind && Remind.needsNudge();
     if (!t || document.body.classList.contains('locked')) { bar.hidden = true; return; }
-    $('#remindText').textContent = t.daysLeft <= 0 ? `Last day for ${t.label} claims.` : `${t.label} claims are open until ${t.due} (${t.daysLeft} day${t.daysLeft > 1 ? 's' : ''} left).`;
+    $('#remindText').textContent = t.daysLeft <= 0 ? `Last day for ${t.label} claims.` : `${t.label} claims are open until ${t.due.replace(' ', ' ')} (${t.daysLeft} day${t.daysLeft > 1 ? 's' : ''} left).`;
     bar.hidden = false;
     const st = remindReady ? await Remind.state() : '';
     $('#btnRemindOn').hidden = !(st === 'off' || st === 'needs-install');

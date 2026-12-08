@@ -37,16 +37,16 @@ ok('the greeting follows the hour and the name is optional', () => {
 ok('Today lists the claim, an unfinished claim, and up to three meetings', () => {
   const due = (daysLeft, open = true) => ({ month: '2026-11', label: 'November', due: '15 December', daysLeft, open });
   const t = Hub.todayItems({ due: due(7), claimed: false, meetings: [] });
-  assert.deepStrictEqual(t, [{ icon: 'claim', text: 'November claim: due 15 December (7 days left)', go: 'hr/claim', tone: '' }]);
-  assert.strictEqual(Hub.todayItems({ due: due(1), meetings: [] })[0].text, 'November claim: due 15 December (1 day left)');
+  assert.deepStrictEqual(t, [{ icon: 'claim', text: 'November claim', sub: ['Due 15 December', '7 days left'], go: 'hr/claim', tone: '' }]);
+  assert.deepStrictEqual(Hub.todayItems({ due: due(1), meetings: [] })[0].sub, ['Due 15 December', '1 day left']);
   assert.strictEqual(Hub.todayItems({ due: due(1), meetings: [] })[0].tone, 'warn');
-  assert.strictEqual(Hub.todayItems({ due: due(0), meetings: [] })[0].text, 'November claim: last day today');
+  assert.deepStrictEqual(Hub.todayItems({ due: due(0), meetings: [] })[0].sub, ['Last day today']);
   assert.deepStrictEqual(Hub.todayItems({ due: due(7), claimed: true, meetings: [] }), [], 'already sent');
   assert.deepStrictEqual(Hub.todayItems({ due: due(-3, false), meetings: [] }), [], 'claims are closed');
   assert.deepStrictEqual(Hub.todayItems({}), []);
   const d = Hub.todayItems({ due: due(7), draft: { savedAt: 1 }, meetings: [] });
   assert.strictEqual(d.length, 1); assert.strictEqual(d[0].text, 'Continue your unfinished claim');
   const m = Hub.todayItems({ meetings: [1, 2, 3, 4].map((n) => ({ name: n === 2 ? '' : 'Mei Ling ' + n, label: 'Today 3:00 PM' })) });
-  assert.strictEqual(m.length, 3); assert.strictEqual(m[0].text, 'Meet Mei Ling 1, Today 3:00 PM'); assert.strictEqual(m[1].text, 'Meet a contact, Today 3:00 PM'); assert.strictEqual(m[0].go, 'sales/cards');
+  assert.strictEqual(m.length, 3); assert.strictEqual(m[0].text, 'Meet Mei Ling 1'); assert.deepStrictEqual(m[0].sub, ['Today 3:00 PM']); assert.strictEqual(m[1].text, 'Meet a contact'); assert.strictEqual(m[0].go, 'sales/cards');
 });
 console.log('hub tests passed');

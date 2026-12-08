@@ -50,15 +50,15 @@
     return `Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}${name ? ', ' + name : ''}`;
   }
   const firstName = (user) => String((user && user.name) || '').trim().split(/\s+/)[0] || '';
-  /* what is waiting today: x = { due (Remind.due), claimed, draft, meetings: [{ name, label }] } -> [{ icon, text, go, tone }] */
+  /* what is waiting today: x = { due (Remind.due), claimed, draft, meetings: [{ name, label }] } -> [{ icon, text, sub: [parts], go, tone }] */
   function todayItems(x) {
     const items = [];
-    if (x.draft) items.push({ icon: 'claim', text: 'Continue your unfinished claim', go: 'hr/claim' });
+    if (x.draft) items.push({ icon: 'claim', text: 'Continue your unfinished claim', sub: [], go: 'hr/claim' });
     else if (x.due && x.due.open && !x.claimed) {
       const n = x.due.daysLeft;
-      items.push({ icon: 'claim', text: `${x.due.label} claim: ${n <= 0 ? 'last day today' : `due ${x.due.due} (${n} day${n === 1 ? '' : 's'} left)`}`, go: 'hr/claim', tone: n <= 2 ? 'warn' : '' });
+      items.push({ icon: 'claim', text: `${x.due.label} claim`, sub: n <= 0 ? ['Last day today'] : [`Due ${x.due.due}`, `${n} day${n === 1 ? '' : 's'} left`], go: 'hr/claim', tone: n <= 2 ? 'warn' : '' });
     }
-    (x.meetings || []).slice(0, 3).forEach((m) => items.push({ icon: 'leave', text: `Meet ${m.name || 'a contact'}, ${m.label}`, go: 'sales/cards' }));
+    (x.meetings || []).slice(0, 3).forEach((m) => items.push({ icon: 'leave', text: `Meet ${m.name || 'a contact'}`, sub: [m.label], go: 'sales/cards' }));
     return items;
   }
   const pure = { CATEGORIES, parseRoute, hashFor, greeting, firstName, todayItems };
@@ -101,7 +101,7 @@
     root.scrollTo(0, 0);
   }
 
-  const row = (item) => h('button', { class: 'hb-row' + (item.tone ? ' ' + item.tone : ''), type: 'button', onclick: () => go(item.go) }, ic(item.icon), h('span', {}, item.text), ic('chevron'));
+  const row = (item) => h('button', { class: 'hb-row' + (item.tone ? ' ' + item.tone : ''), type: 'button', onclick: () => go(item.go) }, ic(item.icon), h('span', { class: 'hb-rt' }, h('span', { class: 'hb-rmain' }, item.text), item.sub && item.sub.length ? h('small', {}, item.sub.flatMap((p, i) => [i ? ' · ' : null, h('span', { class: 'nb' }, p)])) : null), ic('chevron'));
 
   async function paintHome() {
     const el = $('#viewHome'), now = new Date(), user = root.Auth && root.Auth.get();

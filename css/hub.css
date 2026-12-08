@@ -75,7 +75,7 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
 .hb-tile:hover { background: var(--blue-50); border-color: #b9c6e6; }
 .hb-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .hb-metric { display: grid; gap: 2px; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
-.hb-metric span { font-size: 13px; color: var(--muted); }
+.hb-metric span { font-size: 13px; color: var(--muted); text-wrap: balance; }          /* a long label breaks in two even halves, never one lonely word */
 .hb-metric b { font-size: 26px; letter-spacing: -.02em; }
 
 .hb-search input { width: 100%; min-height: 46px; padding: 11px 14px; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line-2); border-radius: 12px; }
@@ -104,3 +104,15 @@ body:not(.locked) main.wrap { padding-bottom: calc(110px + env(safe-area-inset-b
   .hb-title, .hb-hello h1 { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .hubnav, .hb-fn, .hb-tile { transition: none; } }
+
+/* Today rows: a title, and a quiet line under it. Each part of that line stays whole ("7 days left", "12:00 PM"); only the dot between parts may break. */
+.hb-rt { display: grid; gap: 1px; }
+.hb-rmain { font-weight: 600; }
+.hb-rt small { font-size: 13.5px; font-weight: 400; color: var(--muted); }
+.hb-row.warn .hb-rt small { color: var(--warn); }
+.nb { white-space: nowrap; }
+
+/* A phone zooms the page when a box with text under 16px is tapped, and it stays zoomed after typing. So on touch screens every box is 16px. */
+@media (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea { font-size: 16px !important; }
+}
