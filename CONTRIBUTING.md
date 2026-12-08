@@ -21,6 +21,7 @@ Read this first, and give it to your AI coding assistant if you use one. You can
 | --- | --- |
 | Claim and leave | `index.html`, `js/`, `css/style.css`, `assets/` (form templates), `tests/` |
 | Offline and reminders | `sw.js`, `js/pwa.js`, `manifest.webmanifest` |
+| Home, Apps, Me, tab bar | `js/hub.js` and `css/hub.css`: the list of functions by category is `CATEGORIES` in `js/hub.js` |
 | Name card scanner (new) | a third tab: `js/cards.js` and `css/cards.css`. The full brief is in `NAMECARD-TASK.md` |
 | Accountant's dashboard | a separate repo, `wfc-claims-dashboard`. `js/accounts.js` sends claims and leave to it, so changing what is sent means changing both |
 

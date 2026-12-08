@@ -443,5 +443,11 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
   doc.addEventListener('visibilitychange', () => { if (!doc.hidden) tick(); });
   tick();
 
-  return Object.assign({ show, addFiles }, pure);
+  /* for the Home screen (js/hub.js): how many cards, and the meetings still to come */
+  async function stats() {
+    await load();
+    return { count: S.list.length, upcoming: upcoming().map((c) => ({ id: c.id, name: c.name, label: `${dayLabel(c.when)} ${fmtTime(c.when)}` })) };
+  }
+
+  return Object.assign({ show, addFiles, stats }, pure);
 });
