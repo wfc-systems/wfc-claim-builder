@@ -266,7 +266,8 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
         const isNew = !S.id;
         if (!(await save(next))) return;
         S.draft = null;
-        go(isNew && toBook ? 'book' : 'contact', next.id);                      // "Save client" opens the client; the other button goes on to the appointment
+        // a new client: "Save client" goes back to the Clients list (with a short confirmation), the other button goes on to the appointment; editing returns to that client
+        if (isNew && !toBook) { go('home'); if (root.Tip) root.Tip.toast('Client saved.', 'ok'); } else go(isNew ? 'book' : 'contact', next.id);
       };
     },
 
@@ -381,9 +382,12 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
         <h3 class="cd-h3">Meeting alerts</h3>
         <p class="muted">${!N ? 'Put Flow on your home screen to allow alerts.' : N.permission === 'granted' ? 'Alerts are on: 1 hour before a meeting, while Flow is open.' : N.permission === 'denied' ? 'Notifications are blocked for Flow in this phone or browser.' : 'Get an alert 1 hour before a meeting, while Flow is open. For alerts when it is closed, add the meeting to your calendar.'}</p>
         ${N && N.permission === 'default' ? '<div class="cd-actions"><button class="ghost" type="button" id="cdNotify">Turn on alerts</button></div>' : ''}`);
+      /* these details are opened from the account menu, not from Clients, so back and Save return to the Home page */
+      const toHome = () => { S.screen = 'home'; S.id = null; root.location.hash = '#/home'; };
+      const bb = $('.cd-backbtn'); bb.removeAttribute('data-go'); bb.setAttribute('aria-label', 'Back to home'); bb.title = 'Home'; bb.onclick = toHome;
       $('form').onsubmit = (e) => {
         e.preventDefault();
-        try { root.localStorage.setItem(ME(), JSON.stringify(formData(e.target))); go('home'); } catch (x) { say('Could not save on this device.'); }
+        try { root.localStorage.setItem(ME(), JSON.stringify(formData(e.target))); toHome(); } catch (x) { say('Could not save on this device.'); }
       };
       if ($('#cdNotify')) $('#cdNotify').onclick = () => N.requestPermission().then(() => { render(); remind(); });
     },
