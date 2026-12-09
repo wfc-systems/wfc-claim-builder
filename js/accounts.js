@@ -94,7 +94,10 @@
   // claim reminders: { op: 'key' | 'join' | 'leave' | 'status', endpoint, name, email }
   const remind = (api, body) => post(api, Object.assign({ action: 'remind' }, body));
 
-  const api = { send, ping, seen, remind, leaveDays, MAX_FILE };
+  /* the admin actions (the admin page, js/admin.js): the inbox checks `code` itself; a wrong code, or an inbox without these actions, answers ok:false */
+  const admin = (api, action, code, body) => post(api, Object.assign({ action, code }, body));
+
+  const api = { send, ping, seen, remind, admin, leaveDays, MAX_FILE };
   root.Accounts = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

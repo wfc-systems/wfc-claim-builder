@@ -30,6 +30,7 @@
   const $ = (s) => view.querySelector(s);
   let msgTimer = 0;
   function say(msg, ok) {
+    if (root.Tip) return root.Tip.toast(msg, ok ? 'ok' : 'warn');
     const m = $('#qtMsg'); if (!m) return; root.clearTimeout(msgTimer);
     m.textContent = msg || ''; m.hidden = !msg; m.className = 'note ' + (ok ? 'ok' : 'warn');
     if (msg) { m.scrollIntoView({ block: 'nearest' }); if (ok) msgTimer = root.setTimeout(() => { m.hidden = true; }, 4000); }
@@ -46,15 +47,16 @@
 
   /* ---------- the page ---------- */
   function shell() {
+    const tip = (t) => (root.Tip ? root.Tip.html(t) : '');
     const k = (label, key, extra) => `<label class="f">${label}<input ${ty(extra)} data-k="${key}" ${extra || ''}></label>`;
     const ta = (label, key, ph) => `<label class="f">${label}<textarea data-k="${key}" rows="2" ${ph ? `placeholder="${ph}"` : ''}></textarea></label>`;
-    return `<div class="qt-wrap"><div class="qt-main"><section class="card"><h2><span id="qtTitle">New quotation</span><span class="qt-grow"></span>
+    return `<div class="qt-wrap"><div class="qt-main"><section class="card"><h2><span id="qtTitle">New quotation</span>${tip('Quotations are kept on this phone or computer only. Prices and customer names are not sent anywhere. If the browser data is cleared, they are gone.')}<span class="qt-grow"></span>
         <div class="qt-more"><button type="button" class="qt-dots" data-act="menu" id="qtDots" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
           <div class="qt-menu" id="qtMenu" role="menu" hidden><button type="button" role="menuitem" data-act="saved" id="qtSavedBtn">Saved quotations</button><button type="button" role="menuitem" data-act="company">Company details</button><button type="button" role="menuitem" data-act="clients">Clients</button><button type="button" role="menuitem" data-act="clear">Clear</button></div></div></h2>
       <p class="note warn" id="qtMsg" role="status" hidden></p>
-      <div class="qt-fgrid qt-q1"><label class="f">Client<select data-k="client_id" id="qtClient"></select></label>${k('Attention', 'attn', 'placeholder="e.g. Mr. Fujimoto"')}${k('Quotation no.', 'quo_no', 'autocomplete="off" title="Filled in for you. Type to change it; add R for a revision."')}${k('Date', 'date', 'type="date"')}</div>
+      <div class="qt-fgrid qt-q1"><label class="f">Client<select data-k="client_id" id="qtClient"></select></label>${k('Attention', 'attn', 'placeholder="e.g. Mr. Fujimoto"')}${k('<span class="qt-ll">Quotation no.' + tip('Filled in for you. Type to change it, and add R at the end for a revision.') + '</span>', 'quo_no', 'autocomplete="off"')}${k('Date', 'date', 'type="date"')}</div>
       <div class="qt-fgrid qt-four"><label class="f">Delivery from<input type="text" data-k="delivery_from" inputmode="decimal" placeholder="3" autocomplete="off"></label><label class="f">Delivery to<input type="text" data-k="delivery_to" inputmode="decimal" placeholder="optional" autocomplete="off"></label><label class="f">Unit<select data-k="delivery_unit"><option value="weeks">weeks</option><option value="days">days</option></select></label>
-        ${k('Mark-up (%)', 'markup', 'type="number" min="0" step="0.5" title="Unit price = supplier cost + mark-up. Change it and the prices follow."')}</div>
+        ${k('<span class="qt-ll">Mark-up (%)' + tip('Unit price = supplier cost + mark-up. Change it and the prices follow. The cost and the mark-up never print on the quotation.') + '</span>', 'markup', 'type="number" min="0" step="0.5"')}</div>
       <details class="qt-fold" id="qtMore"><summary>Terms and contact</summary>
         <div class="qt-fgrid"><label class="f">Currency<select data-k="currency">${Q.CURRENCIES.map((x) => `<option>${x}</option>`).join('')}</select></label>
           <label class="f">Valid for<select data-k="validity_days"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select><small id="qtValid"></small></label><label class="f">Tax<select data-k="tax">${taxOpts()}</select></label></div>
@@ -117,7 +119,7 @@
       <div class="qt-muted">${esc(q.data.client.name || 'No client')} &middot; ${esc(Q.dmy(q.date))}</div>
       <div class="qt-row qt-acts"><select data-status aria-label="Status">${Q.STATUSES.map((s) => `<option value="${s}" ${s === q.status ? 'selected' : ''}>${esc(LABEL[s])}</option>`).join('')}</select>
         <button class="ghost qt-sm" type="button" data-act="edit">Edit</button><button class="ghost qt-sm" type="button" data-act="print">Print</button><button class="ghost qt-sm" type="button" data-act="revise" title="Copy as a new revision (adds R to the number)">Revise</button><button class="link qt-del" type="button" data-act="del" aria-label="Delete quotation">&#10005;</button></div></div>`).join('')
-      : '<p class="qt-muted">Nothing saved yet.</p>';
+      : '<div class="empty-state"><span class="es-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><b>Nothing saved yet</b><span>Your saved quotations will appear here.</span></div>';
   }
 
   /* ---------- dialogs ---------- */
@@ -318,7 +320,7 @@
       '<button class="primary" type="button" data-d="save-company">Save</button><button class="ghost" type="button" data-d="close">Cancel</button>', true);
   }
   function clientsDialog() {
-    const rows = S.clients.length ? `<table class="qt-ctable"><thead><tr><th>Company</th><th>Code</th><th>Attn</th><th></th></tr></thead><tbody>${S.clients.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.code)}</td><td>${esc(c.attn)}</td><td class="qt-r"><button class="ghost qt-sm" type="button" data-d="edit-client" data-id="${c.id}">Edit</button> <button class="link qt-del" type="button" data-d="del-client" data-id="${c.id}" aria-label="Delete client">&#10005;</button></td></tr>`).join('')}</tbody></table>` : '<p class="qt-muted">No clients yet. Add the first one.</p>';
+    const rows = S.clients.length ? `<table class="qt-ctable"><thead><tr><th>Company</th><th>Code</th><th>Attn</th><th></th></tr></thead><tbody>${S.clients.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.code)}</td><td>${esc(c.attn)}</td><td class="qt-r"><button class="ghost qt-sm" type="button" data-d="edit-client" data-id="${c.id}">Edit</button> <button class="link qt-del" type="button" data-d="del-client" data-id="${c.id}" aria-label="Delete client">&#10005;</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><span class="es-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.5 1.7-2.2 2.5-2.2s1.9.7 2.5 2.2M14 10h4M14 13.5h3"/></svg></span><b>No clients yet</b><span>Add the first one with the button below.</span></div>';
     modal('Clients', `${rows}`, '<button class="primary" type="button" data-d="new-client">+ New client</button><button class="ghost" type="button" data-d="close">Close</button>');
   }
   function clientDialog(c, then) {

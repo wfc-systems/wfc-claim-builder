@@ -18,9 +18,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="css/style.css?v=152">
 <link rel="stylesheet" href="css/cards.css?v=160">
-<link rel="stylesheet" href="css/quotes.css?v=164">
-<link rel="stylesheet" href="css/hub.css?v=153">
-<link rel="stylesheet" href="css/dark.css?v=4">
+<link rel="stylesheet" href="css/quotes.css?v=165">
+<link rel="stylesheet" href="css/hub.css?v=156">
+<link rel="stylesheet" href="css/dark.css?v=6">
 </head>
 <body class="locked">
 <header class="top" id="top">
@@ -38,13 +38,10 @@
         <button class="avatar" id="btnAccount" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acMenu" title="Account"><span id="avatarText">?</span></button>
         <div class="acmenu" id="acMenu" role="menu" hidden>
           <div class="achead"><span class="avatar sm" aria-hidden="true"><span id="avatarText2">?</span></span><div class="acwho"><b id="whoName">Not signed in</b><span id="whoEmail"></span></div></div>
-          <button role="menuitem" id="btnWallet" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg><span>My receipts</span><span class="mcount" id="walletCount" hidden></span></button>
           <button role="menuitem" id="btnRemind" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span>Claim reminders</span></button>
           <button role="menuitem" id="btnInstall" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/></svg><span>Put Flow on my phone</span></button>
-          <button role="menuitem" id="btnSettings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+          <button role="menuitem" id="btnSettings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>Edit profile</button>
           <button role="menuitem" id="btnThemeMenu" type="button" class="theme-btn"><svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Dark mode</span></button>
-          <button role="menuitem" id="btnAiMenu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Claude settings</span></button>
-          <button role="menuitem" id="btnStartOver" type="button" title="Clear the claim and the leave application on this page and begin again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Start over</button>
           <div class="acsep" role="separator"></div>
           <button role="menuitem" id="btnSignOut" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span>Sign out</span></button>
         </div>
@@ -257,12 +254,7 @@
 </dialog>
 <dialog id="dlg">
   <form method="dialog" id="dlgForm">
-    <h2>Settings</h2>
-    <div class="sec">
-      <span class="lbl">Your profile</span>
-      <div class="locrow"><b>Your details for client messages</b><button class="ghost" type="button" id="sProfile">Edit</button></div>
-      <p class="hint">Your name, job title, company, usual venue and meeting alerts. Used when you message a client.</p>
-    </div>
+    <h2>Flow settings</h2>
     <div class="sec">
       <span class="lbl">Save location</span>
       <div class="locrow"><b id="sLocName">&hellip;</b>
@@ -309,7 +301,7 @@
 <script defer src="js/gmail.js?v=148"></script>
 <script defer src="js/outlook.js?v=148"></script>
 <script defer src="js/auth.js?v=148"></script>
-<script defer src="js/accounts.js?v=148"></script>
+<script defer src="js/accounts.js?v=149"></script>
 <script defer src="js/folder.js?v=148"></script>
 <script defer src="js/fx.js?v=148"></script>
 <script defer src="js/petrol.js?v=148"></script>
@@ -317,12 +309,14 @@
 <script defer src="js/ocr.js?v=148"></script>
 <script defer src="js/draft.js?v=148"></script>
 <script defer src="js/planb.js?v=148"></script>
-<script defer src="js/aipanel.js?v=153"></script>
-<script defer src="js/cards.js?v=156"></script>
+<script defer src="js/aipanel.js?v=154"></script>
+<script defer src="js/admin.js?v=4"></script>
+<script defer src="js/tip.js?v=1"></script>
+<script defer src="js/cards.js?v=160"></script>
 <script defer src="js/quotation.js?v=155"></script>
-<script defer src="js/quotes.js?v=163"></script>
-<script defer src="js/hub.js?v=152"></script>
-<script defer src="js/app.js?v=153"></script>
+<script defer src="js/quotes.js?v=164"></script>
+<script defer src="js/hub.js?v=153"></script>
+<script defer src="js/app.js?v=156"></script>
 <script defer src="js/theme.js?v=1"></script>
 </body>
 </html>

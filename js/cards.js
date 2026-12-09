@@ -128,7 +128,8 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
   const $ = (s) => view.querySelector(s);
   const on = (s, ev, fn) => view.querySelectorAll(s).forEach((el) => el.addEventListener(ev, fn));
   const formData = (f) => Object.fromEntries(Array.from(new FormData(f)).map(([k, v]) => [k, v.trim()]));
-  function say(msg) { const n = $('#cdMsg'); if (n) { n.textContent = msg; n.hidden = !msg; if (msg) n.scrollIntoView({ block: 'nearest' }); } }
+  function say(msg) { if (root.Tip) return root.Tip.toast(msg, 'warn'); const n = $('#cdMsg'); if (n) { n.textContent = msg; n.hidden = !msg; if (msg) n.scrollIntoView({ block: 'nearest' }); } }
+  const tip = (t) => (root.Tip ? root.Tip.html(t) : '');
   const midnight = (ms) => new Date(ms === undefined ? Date.now() : ms).setHours(0, 0, 0, 0);
   const dayLabel = (ms) => { const d = Math.round((midnight(ms) - midnight()) / DAY); return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const until = (ms) => { const m = Math.round((ms - Date.now()) / 6e4); return m <= 1 ? 'now' : m < 60 ? `in ${m} minutes` : `at ${fmtTime(ms)}`; };
@@ -184,12 +185,12 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       view.innerHTML = `${up.length || late.length ? `<section class="card"><h2>Appointments</h2>${up.length ? `<div class="cd-list">${up.map(apptRow).join('')}</div>` : '<p class="muted">Nothing coming up.</p>'}
           ${late.length ? `<h3 class="cd-h3">Past, needs follow-up</h3><div class="cd-list">${late.map(apptRow).join('')}</div>` : ''}</section>` : ''}
         <section class="card" id="cdAdd">
-          <h2>Clients${S.list.length ? ` (${S.list.length})` : ''}</h2>
+          <h2>Clients${S.list.length ? ` (${S.list.length})` : ''}${tip('A name card photo is read by the app to fill in the details. Clients are saved only on this device.' + (root.matchMedia && root.matchMedia('(hover: none) and (pointer: coarse)').matches ? '' : ' You can also drop a photo here or press Ctrl + V.'))}</h2>
           ${msgBox}
           <div class="cd-actions cd-add"><button class="primary" type="button" id="cdTake">Scan name card</button><button class="ghost" type="button" id="cdChoose">Choose a photo</button><button class="ghost" type="button" id="cdType">Add by typing</button></div>
           ${fileInputs}
           ${S.list.length ? `<input type="search" id="cdSearch" placeholder="Search name, company, phone" aria-label="Search clients" value="${esc(S.query)}"><div class="cd-list" id="cdContacts"></div>`
-          : '<p class="empty">No clients yet. Scan a name card, or add one by typing.</p>'}
+          : '<div class="empty-state"><span class="es-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.5 1.7-2.2 2.5-2.2s1.9.7 2.5 2.2M14 10h4M14 13.5h3"/></svg></span><b>No clients yet</b><span>Scan a name card, or add one by typing.</span></div>'}
           ${S.list.length ? `<div class="cd-more">${dotsBtn}<div class="cd-menu" id="cdMenu" role="menu" hidden><button type="button" role="menuitem" id="cdCsv">Export to Excel (CSV)</button><button type="button" role="menuitem" id="cdVcf">Export to phone contacts (vCard)</button></div></div>` : ''}
         </section>`;
       wireMenu();
@@ -265,7 +266,8 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
         const isNew = !S.id;
         if (!(await save(next))) return;
         S.draft = null;
-        go(isNew && toBook ? 'book' : 'contact', next.id);                      // "Save client" opens the client; the other button goes on to the appointment
+        // a new client: "Save client" goes back to the Clients list (with a short confirmation), the other button goes on to the appointment; editing returns to that client
+        if (isNew && !toBook) { go('home'); if (root.Tip) root.Tip.toast('Client saved.', 'ok'); } else go(isNew ? 'book' : 'contact', next.id);
       };
     },
 
@@ -380,9 +382,12 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
         <h3 class="cd-h3">Meeting alerts</h3>
         <p class="muted">${!N ? 'Put Flow on your home screen to allow alerts.' : N.permission === 'granted' ? 'Alerts are on: 1 hour before a meeting, while Flow is open.' : N.permission === 'denied' ? 'Notifications are blocked for Flow in this phone or browser.' : 'Get an alert 1 hour before a meeting, while Flow is open. For alerts when it is closed, add the meeting to your calendar.'}</p>
         ${N && N.permission === 'default' ? '<div class="cd-actions"><button class="ghost" type="button" id="cdNotify">Turn on alerts</button></div>' : ''}`);
+      /* these details are opened from the account menu, not from Clients, so back and Save return to the Home page */
+      const toHome = () => { S.screen = 'home'; S.id = null; root.location.hash = '#/home'; };
+      const bb = $('.cd-backbtn'); bb.removeAttribute('data-go'); bb.setAttribute('aria-label', 'Back to home'); bb.title = 'Home'; bb.onclick = toHome;
       $('form').onsubmit = (e) => {
         e.preventDefault();
-        try { root.localStorage.setItem(ME(), JSON.stringify(formData(e.target))); go('home'); } catch (x) { say('Could not save on this device.'); }
+        try { root.localStorage.setItem(ME(), JSON.stringify(formData(e.target))); toHome(); } catch (x) { say('Could not save on this device.'); }
       };
       if ($('#cdNotify')) $('#cdNotify').onclick = () => N.requestPermission().then(() => { render(); remind(); });
     },

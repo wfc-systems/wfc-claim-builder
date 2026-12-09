@@ -3,6 +3,7 @@
 #viewQuotes, #viewQuotes .card, .qt-wrap > * { min-width: 0; }          /* the page is a grid: without this the items table would stretch it past the screen */
 #viewQuotes .card h2 { flex-wrap: wrap; overflow-wrap: anywhere; }
 .qt-grow { flex: 1 1 0; }
+.qt-ll { display: inline-flex; align-items: center; gap: 4px; }
 .qt-muted { color: var(--muted); font-size: 13.5px; }
 .qt-note { margin: 10px 0 0; font-size: 13px; }
 .qt-dim { color: var(--faint); }

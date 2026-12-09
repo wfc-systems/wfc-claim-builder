@@ -103,6 +103,16 @@ const buf = new TextEncoder().encode('statement bytes').buffer;
   assert.strictEqual(Accounts.leaveDays('2026-12-30', '2027-01-04'), 4, 'over a new year: Wed, Thu, Fri, Mon');
   console.log('  ok  leave working days');
 
+  // the admin actions: the action and the admin code go to the inbox with the rest, and a refusal comes back as an error
+  const sent = [];
+  globalThis.fetch = async (url, init) => { const b = JSON.parse(init.body); sent.push(b); return { status: 200, json: async () => (b.code === 'right' ? { ok: true, claude: { set: true } } : { ok: false, error: 'Wrong admin code.' }) }; };
+  assert.deepStrictEqual((await Accounts.admin('http://x/api', 'adminStatus', 'right')).claude, { set: true });
+  assert.deepStrictEqual(sent[0], { action: 'adminStatus', code: 'right' });
+  await Accounts.admin('http://x/api', 'adminSetClaudeKey', 'right', { key: 'sk-test' });
+  assert.deepStrictEqual(sent[1], { action: 'adminSetClaudeKey', code: 'right', key: 'sk-test' });
+  await assert.rejects(Accounts.admin('http://x/api', 'adminStatus', 'nope'), /Wrong admin code/);
+  console.log('  ok  admin actions');
+
   // nobody there
   globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
   await assert.rejects(Accounts.send({ api: 'http://x/api', claim, files: [] }), /couldn't connect/);

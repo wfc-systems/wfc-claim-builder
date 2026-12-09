@@ -11,6 +11,9 @@
     ['backup', 'Only when needed', 'This computer reads first. Claude helps only when a photo cannot be read or looks wrong.'],
     ['off', 'Off', 'Claude is never used and nothing is sent.'],
   ];
+  /* the Claude panel is for the admin only: staff get Claude through the company connection and never see it. "Admin" here only decides what is
+     shown on this device (js/admin.js sets it); the inbox checks the admin code itself before it changes anything. */
+  const isAdmin = () => { try { return root.localStorage.getItem('flow-admin') === '1'; } catch (e) { return false; } };
   let dlg = null, busy = false, msg = '', msgBad = false, help = false, pending = false;
 
   function refreshChip() {
@@ -18,7 +21,8 @@
     const s = P.state();
     b.innerHTML = `<i class="aidot ${s}"></i>Claude`;
     b.title = `Claude: ${LABEL[s].toLowerCase()}. Click to set it up.`;
-    b.hidden = pending || s === 'team' || s === 'ok';      // connected (through the company, or with a key of their own that tested fine): nothing to set up, so no button; it comes back whenever something needs a look. While the company check is still running it stays out too, so it never flashes "Not connected". "Claude settings" in the account menu always opens the panel
+    b.hidden = pending || !isAdmin();
+    const mi = $('#btnAiMenu'); if (mi) mi.hidden = !isAdmin();
   }
   // the line on the Files step must say truthfully where photos go
   function refreshPrivacy() {
