@@ -131,6 +131,10 @@ The draft appears in the Gmail account that was signed in, with the zip attached
 
 The **Leave application** tab fills the WFC leave form: employee name, type (annual / sick / unpaid / personal / other, ticked on the form), reason, from / to dates, signature and date signed. The balance boxes stay blank for the office. It makes `WFC - OCT Leave form (6Nov).xlsx` and `.pdf` (month = month signed, date = first day of leave) and prepares an email subject `Leave application - 6 Nov 2026`. For sick leave, drop or paste the **medical certificate (MC)** photo or PDF: the dates, "Sick" and the diagnosis are filled in from it (amber, check them), and the MC is saved and emailed with the leave form. A photo held **sideways or upside down** is turned until the title "Medical Certificate" is found (this takes 20-30 seconds); **only the days after "From ... To" count** (the date the MC was given, usually in a corner, is not a day off: two one-day MCs given on the 19th for the 19th and the 20th make a leave from the 19th to the 20th, and each certificate shows only its own day; "resume duties from" and "re-examined on" dates are ignored); the title is matched loosely (one misread letter is fine) and so are phrases only an MC has ("unfit for the proper performance", "Not valid in court"). If the "Diagnosis:" label is lost, a common complaint standing on its own line (headache, fever, flu...) is used. Test: `node tests/mc.test.js` (the fixture has the name and IC number removed: this repo is public). Saving a leave form always adds its dates to the expense claim's days off (no tick box: leave days are never claimed for toll).
 
+## Home and Apps (the hub)
+
+After sign-in Flow opens on **Home** (what is due today, quick actions, a few numbers from this device). **Apps** lists every function grouped by category: **Sales** (Name cards) and **HR** (Leave, Claims). **Me** shows the account menu entries. On a phone the three are a tab bar at the bottom; on a computer they are a sidebar. Each page has its own address (`#/home`, `#/apps`, `#/me`, `#/sales/cards`, `#/hr/leave`, `#/hr/claim`), so the Back button works. Code: `js/hub.js` and `css/hub.css`. To add a function, add one entry to `CATEGORIES` in `js/hub.js` and its view in `index.html` and `showView` in `js/app.js`. Test: `node tests/hub.test.js`. Nothing about how a function works, or what is stored, changed.
+
 ## Name cards
 
 The **Name cards** tab (`js/cards.js`, `css/cards.css`) scans a name card by camera, file, drop or Ctrl+V (with an optional back side), lets the person correct what was read, books a meeting, and prepares a short introduction to send by WhatsApp or email (the person presses Send there). It lists appointments and contacts, adds a meeting to Google Calendar or the phone calendar, alerts 1 hour before while Flow is open, and exports contacts as CSV or vCard. Test: `node tests/cards.test.js`.
@@ -179,6 +183,7 @@ js/outlook.js       Microsoft sign-in and the one-click Outlook draft with the z
 js/auth.js          who signed in on the login page (this tab only)
 auth-redirect.html  finishes the Microsoft sign-in popup
 js/accounts.js      sends a saved claim to the accountant's dashboard inbox (optional)
+js/hub.js           Home, Apps, Me and the tab bar (styles in css/hub.css)
 js/cards.js         the Name cards tab (styles in css/cards.css)
 js/folder.js        remembered save folder (File System Access API)
 assets/             base claim form (from the October form) and logo, embedded as data

@@ -664,6 +664,7 @@
   const msClientId = () => String(cfg.msClientId || DEFAULTS.msClientId || '').trim();
   function unlock() {
     document.body.classList.remove('locked');
+    Hub.enter();
     const email = S.user && S.user.email ? S.user.email : '';
     const name = (S.user && S.user.name) || (email ? email.split('@')[0] : '');
     const initials = name ? (email && !(S.user && S.user.name) ? name[0] : name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('')).toUpperCase() : 'G';
@@ -1036,7 +1037,7 @@
       h('div', {}, h('b', { text: file.name }), ' was not added'),
       h('div', { text: reason }),
       h('div', { class: 'reject-actions' },
-        isMc ? h('button', { class: 'link', type: 'button', text: 'Use it on the Leave application', onclick: () => { note.remove(); showView('leave'); attachMc([file]); } }) : null,
+        isMc ? h('button', { class: 'link', type: 'button', text: 'Use it on the Leave application', onclick: () => { note.remove(); Hub.go('hr/leave'); attachMc([file]); } }) : null,
         canForce ? h('button', { class: 'link', type: 'button', text: 'Add anyway and type the details', onclick: async () => { note.remove(); await onOther([file], { force: true }); } }) : null,
         h('button', { class: 'link', type: 'button', text: 'Dismiss', onclick: () => note.remove() })));
     $('#rejects').append(note);
@@ -1313,6 +1314,7 @@
       const files = Array.from((e.clipboardData && e.clipboardData.files) || []);
       if (!files.length) return;
       e.preventDefault();
+      if (['home', 'apps', 'me'].indexOf(curView) >= 0) Hub.go('hr/claim');          // files pasted on Home or Apps belong to the claim: show it
       if (!$('#viewCards').hidden) { if (window.Cards) Cards.addFiles(files); }
       else if ($('#viewLeave').hidden) routeFiles(files); else attachMc(files);     // the leave tab takes MCs
     });
@@ -1668,17 +1670,16 @@
     refreshLeaveEmail();
   }
 
+  let curView = 'claim';
+  // v: 'home' | 'apps' | 'me' (painted by js/hub.js) or a function: 'claim' | 'leave' | 'cards' | 'quotes'. Go through Hub.go('hr/claim') etc. so the address and the Back button follow.
   function showView(v) {
-    $('#viewClaim').hidden = v !== 'claim';
+    curView = v;
+    [['home', '#viewHome'], ['apps', '#viewApps'], ['me', '#viewMe'], ['claim', '#viewClaim'], ['leave', '#viewLeave'], ['cards', '#viewCards'], ['quotes', '#viewQuotes']].forEach(([k, id]) => { $(id).hidden = v !== k; });
     $('#stepper').hidden = v !== 'claim';           // the 1-2-3-4 bar belongs to the claim only
-    $('#viewLeave').hidden = v !== 'leave';
-    $('#viewCards').hidden = v !== 'cards';
-    [['#tabClaim', 'claim'], ['#tabLeave', 'leave'], ['#tabCards', 'cards']].forEach(([id, k]) => {
-      $(id).classList.toggle('on', v === k); $(id).setAttribute('aria-selected', String(v === k));
-    });
     if (v === 'leave') { syncLeaveDefaults(); markNeededLeave(); }
     else if (v === 'claim') { applyUser(); $('#toEmail').value = cfg.toEmail; renderSteps(); }
-    else if (window.Cards) Cards.show();
+    else if (v === 'cards' && window.Cards) Cards.show();
+    else if (v === 'quotes' && window.Quotes) Quotes.show();
   }
 
   /* ---------- email panel ---------- */
@@ -1842,7 +1843,8 @@
     const api = dashApi();
     if (!api || !window.Accounts) return;
     if (!window.PlanB) { Accounts.ping(api).then(remindServerReady).catch(() => {}); return; }
-    Accounts.ping(api).then((j) => { remindServerReady(j); if (j && j.claude) { PlanB.useTeam(api); if (window.AiPanel) AiPanel.refresh(); } }).catch(() => { /* stay as before */ });
+    if (window.AiPanel) AiPanel.wait(true);
+    Accounts.ping(api).then((j) => { remindServerReady(j); if (j && j.claude) PlanB.useTeam(api); }).catch(() => { /* stay as before */ }).finally(() => { if (window.AiPanel) AiPanel.wait(false); });
   }
 
   /* the tick box under Save my claim only exists when there is a dashboard to send to */
@@ -2192,7 +2194,7 @@
     const bar = $('#remindBar');
     const t = window.Remind && Remind.needsNudge();
     if (!t || document.body.classList.contains('locked')) { bar.hidden = true; return; }
-    $('#remindText').textContent = t.daysLeft <= 0 ? `Last day for ${t.label} claims.` : `${t.label} claims are open until ${t.due} (${t.daysLeft} day${t.daysLeft > 1 ? 's' : ''} left).`;
+    $('#remindText').textContent = t.daysLeft <= 0 ? `Last day for ${t.label} claims.` : `${t.label} claims are open until ${t.due.replace(' ', ' ')} (${t.daysLeft} day${t.daysLeft > 1 ? 's' : ''} left).`;
     bar.hidden = false;
     const st = remindReady ? await Remind.state() : '';
     $('#btnRemindOn').hidden = !(st === 'off' || st === 'needs-install');
@@ -2251,6 +2253,7 @@
 
     $('#claimant').value = cfg.claimant; $('#signature').value = cfg.signature;
     $('#toEmail').value = cfg.toEmail;
+    Hub.init(showView);
     wireLogin();
     if (S.user) unlock();       // signed in earlier in this tab (or continued without signing in): straight to the claim
     const now = new Date();
@@ -2285,9 +2288,6 @@
     $('#lBody').addEventListener('input', () => { S.touched.lBody = true; });
     ['#lFrom', '#lTo', '#lReason'].forEach((id) => $(id).addEventListener('input', (e) => e.target.classList.remove('guess')));
     $('#lBuild').addEventListener('click', buildLeave);
-    $('#tabClaim').addEventListener('click', () => showView('claim'));
-    $('#tabLeave').addEventListener('click', () => showView('leave'));
-    $('#tabCards').addEventListener('click', () => showView('cards'));
     $('#viewLeave').addEventListener('input', markNeededLeave);
     $('#viewLeave').addEventListener('change', markNeededLeave);
 
@@ -2306,6 +2306,7 @@
     $('#btnClearAll').addEventListener('click', clearAll);
     $('#btnBuild').addEventListener('click', buildPack);
     $('#btnSettings').addEventListener('click', openSettings);
+    $('#sProfile').addEventListener('click', () => { $('#dlg').close(); location.hash = '#/sales/cards'; setTimeout(() => { if (window.Cards) Cards.openMe(); }, 50); });
     $('#sLocChange').addEventListener('click', changeFolder);
     $('#sLocForget').addEventListener('click', async () => { await Folder.forget(); refreshLoc(); });
     $('#sReset').addEventListener('click', () => { $('#sHol').value = TNG.DEFAULT_HOLIDAYS; });

@@ -374,6 +374,7 @@ dialog .sec { display: grid; gap: 6px; }
 .topbtns { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .aipill { height: 38px; padding: 0 15px 0 13px; border-radius: 999px; background: #fff; border: 1px solid var(--line-2); color: var(--ink); font-size: 13.5px; font-weight: 650; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .aipill:hover { background: var(--blue-50); border-color: #b9c6e6; }
+#btnAi[hidden] { display: none; }      /* needs the id: "#btnAi { display: inline-flex }" above would win over a class */
 .account { position: relative; }
 .account[hidden], .acmenu[hidden] { display: none !important; }
 .avatar { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; background: linear-gradient(135deg, #1737ad, #3d8bff); color: #fff; font-size: 14px; font-weight: 750; letter-spacing: .02em; display: inline-grid; place-items: center; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line-2); flex: none; }

@@ -1,0 +1,57 @@
+/* Flow: the dark theme. style.css, hub.css, cards.css and quotes.css say "white" in many places, so this file (loaded last) changes the colour variables and
+   then the places where white or light grey is written out. The quotation sheet and the description editor stay white on purpose: they are paper. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e8ecf8; --muted: #a3aecb; --faint: #7d89a8;
+  --line: #27314e; --line-2: #36426a;
+  --blue: #4468f2; --blue-d: #8aa4ff; --blue-50: #1a2342; --blue-100: #222f5a;
+  --ring: 0 0 0 3px rgba(68, 104, 242, .35);
+  --ok: #4ade80; --ok-bg: #12301f; --warn: #fbbf24; --warn-bg: #33270d; --bad: #f87171; --bad-bg: #3a1818;
+  --page: #0d1324; --surface: #151c32; --surface-2: #1c2644;
+}
+html[data-theme="dark"] body, html[data-theme="dark"] body.locked { background: var(--page); color: var(--ink); }
+
+/* the bars */
+html[data-theme="dark"] .top { background: rgba(21, 28, 50, .88); }
+html[data-theme="dark"] .hubnav { background: rgba(21, 28, 50, .96); }
+html[data-theme="dark"] .stepper { background: rgba(13, 19, 36, .94); }
+html[data-theme="dark"] #brandLogo { background: #fff; border-radius: 8px; padding: 3px 7px; }
+
+/* white things become the surface colour */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] input[type=text], html[data-theme="dark"] input[type=email], html[data-theme="dark"] input[type=date], html[data-theme="dark"] input[type=month], html[data-theme="dark"] input[type=number],
+html[data-theme="dark"] textarea, html[data-theme="dark"] select,
+html[data-theme="dark"] button.ghost, html[data-theme="dark"] button.sso, html[data-theme="dark"] .iconbtn, html[data-theme="dark"] .chipbtn, html[data-theme="dark"] .aipill,
+html[data-theme="dark"] .line, html[data-theme="dark"] .chip, html[data-theme="dark"] .parking, html[data-theme="dark"] .nextsteps, html[data-theme="dark"] .wcard, html[data-theme="dark"] .mailist label,
+html[data-theme="dark"] .acmenu, html[data-theme="dark"] .catmenu, html[data-theme="dark"] .loginpane, html[data-theme="dark"] .lhic, html[data-theme="dark"] .sdot, html[data-theme="dark"] kbd, html[data-theme="dark"] .trips td,
+html[data-theme="dark"] .mainnav .tab.on,
+html[data-theme="dark"] .hb-tile, html[data-theme="dark"] .hb-metric, html[data-theme="dark"] .hb-search input,
+html[data-theme="dark"] .cd-btn.ghost, html[data-theme="dark"] #viewCards input[type=time], html[data-theme="dark"] #viewCards input[type=search], html[data-theme="dark"] .cd-row, html[data-theme="dark"] .cd-menu, html[data-theme="dark"] .cd-dlg,
+html[data-theme="dark"] .qt-desc, html[data-theme="dark"] .qt-dlg, html[data-theme="dark"] .qt-menu, html[data-theme="dark"] .qt-pop, html[data-theme="dark"] .qt-colours button.none { background: var(--surface); }
+html[data-theme="dark"] .card { border-color: var(--line); box-shadow: none; }
+
+/* light greys become the second surface */
+html[data-theme="dark"] .mainnav, html[data-theme="dark"] .status, html[data-theme="dark"] .tag.ocr, html[data-theme="dark"] .note.info, html[data-theme="dark"] .aistat,
+html[data-theme="dark"] .ldetails .ainote.more, html[data-theme="dark"] .snappic, html[data-theme="dark"] .wthumb, html[data-theme="dark"] .cd-info, html[data-theme="dark"] .qt-internal,
+html[data-theme="dark"] .qt-items tr, html[data-theme="dark"] .qt-tb { background: var(--surface-2); }
+html[data-theme="dark"] .qt-tb button:hover { background: var(--line-2); }
+html[data-theme="dark"] .badge, html[data-theme="dark"] .mi, html[data-theme="dark"] .sico { background: var(--kb, var(--surface-2)); }
+
+/* labels written in a fixed blue-grey */
+html[data-theme="dark"] label.f, html[data-theme="dark"] .cd-k, html[data-theme="dark"] .qt-lbl { color: var(--muted); }
+
+/* the yellow "fill this in" boxes, and the bars */
+html[data-theme="dark"] input.need, html[data-theme="dark"] textarea.need, html[data-theme="dark"] select.need, html[data-theme="dark"] .drop.need { background: #3a3414; }
+html[data-theme="dark"] .remindbar { background: #3a2f10; border-bottom-color: #5a4a1a; }
+html[data-theme="dark"] .netbar { border-bottom-color: #5a4a1a; }
+html[data-theme="dark"] .loginhero { background: linear-gradient(155deg, #131b3e 0%, #0d1324 100%); }
+html[data-theme="dark"] .avatar:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--line-2); }
+html[data-theme="dark"] .avatar[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--blue); }
+
+/* the theme button in the top bar: a phone shows it in place of the camera and the account; a computer has it in the account menu instead */
+.theme-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.theme-btn .t-sun { display: none; }
+html[data-theme="dark"] .theme-btn .t-sun { display: block; }
+html[data-theme="dark"] .theme-btn .t-moon { display: none; }
+@media (min-width: 960px) { #btnTheme { display: none; } }
+@media (max-width: 959px) { #btnSnap, #who { display: none !important; } }

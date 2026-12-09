@@ -1,4 +1,4 @@
-/* Flow: the Name cards tab. Scan a card, check it, book a meeting, send a short introduction by WhatsApp or email.
+/* Flow: the Clients tab (name cards are one way to add a client). Scan a card, check it, book a meeting, send a short introduction by WhatsApp or email.
    Contacts stay on this device (IndexedDB "cards-db"), listed per signed-in email. The only thing sent out is the card photo, to Claude to be read
    (through PlanB: the saved key or the company connection). Pure parts work in Node for testing; the screens only run in the browser. */
 (function (root, factory) {
@@ -142,9 +142,29 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
   }
   const field = (label, name, value, attrs, type) => `<label class="f">${label}<input type="${type || 'text'}" name="${name}" value="${esc(value)}" ${attrs || ''}></label>`;
   const msgBox = '<p class="note warn" id="cdMsg" role="status" hidden></p>';
-  const back = '<button class="link cd-back" type="button" data-go="home">&lsaquo; All name cards</button>';
-  const page = (title, sub, body) => `${back}<section class="card"><h2>${esc(title)}</h2>${sub ? `<p class="muted cd-sub">${esc(sub)}</p>` : ''}${msgBox}${body}</section>`;
-  const fileInputs = '<input type="file" id="cdCamera" accept="image/*" capture="environment" hidden><input type="file" id="cdPick" accept="image/*" hidden>';
+  const back = '<button class="cd-backbtn" type="button" data-go="home" aria-label="Back to all clients" title="All clients"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
+  const page = (title, sub, body) => `<section class="card"><h2>${back}<span>${esc(title)}</span></h2>${sub ?`<p class="muted cd-sub">${esc(sub)}</p>` : ''}${msgBox}${body}</section>`;
+  const photosHtml = (c) => c.photo ? `<div class="cd-photos"><img src="${photoUrl(c.photo)}" alt="Front of the name card">${c.back ? `<img src="${photoUrl(c.back)}" alt="Back of the name card">` : ''}</div>` : '';
+  /* a saved name card photo is kept out of the way: a button opens it */
+  const cardBtn = '<p class="cd-viewcard"><button class="link" type="button" id="cdPhoto">View name card</button></p>';
+  function showCard(c) {
+    const d = doc.createElement('dialog'); d.className = 'cd-dlg';
+    d.innerHTML = `<div class="cd-dlgh"><b>Name card</b><button type="button" class="cd-x" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${photosHtml(c)}`;
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.cd-x')) d.close(); });
+    d.addEventListener('close', () => d.remove());
+    doc.body.append(d); d.showModal();
+  }
+  /* the three-dots menu at the top right of a card (#cdMore opens #cdMenu) */
+  const dotsBtn = '<button type="button" class="cd-dots" id="cdMore" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>';
+  function wireMenu() {
+    const menu = $('#cdMenu'), dots = $('#cdMore'); if (!menu || !dots) return;
+    const shut = () => { menu.hidden = true; dots.setAttribute('aria-expanded', 'false'); };
+    dots.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; dots.setAttribute('aria-expanded', String(!menu.hidden)); };
+    const away = (e) => { if (!menu.isConnected) return doc.removeEventListener('click', away); if (!e.target.closest('.cd-more')) shut(); };
+    doc.addEventListener('click', away);
+    menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); dots.focus(); } });
+  }
+  const fileInputs ='<input type="file" id="cdCamera" accept="image/*" capture="environment" hidden><input type="file" id="cdPick" accept="image/*" hidden>';
 
   function go(screen, id) { S.screen = screen; S.id = id || null; render(); root.scrollTo(0, 0); }
   function render() {
@@ -160,23 +180,19 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
 
   const screens = {
     home() {
-      const up = upcoming(), late = overdue(), p = me();
-      view.innerHTML = `<section class="card" id="cdAdd">
-          <h2>Add a name card</h2>
-          ${p.name && p.title ? '' : '<p class="note ok">Add your name and job title so they appear in your messages. <button class="link" type="button" data-go="me">Set up</button></p>'}
-          ${msgBox}
-          <div class="cd-actions"><button class="primary" type="button" id="cdTake">Take photo</button><button class="ghost" type="button" id="cdChoose">Choose a photo</button><button class="link" type="button" id="cdType">Type it in</button></div>
-          <p class="hint">The photo is sent to Claude to be read. Contacts are saved only on this device.<span class="cd-desk"> You can also drop a photo here or press Ctrl + V.</span></p>
-          ${fileInputs}
-        </section>
-        ${up.length || late.length ? `<section class="card"><h2>Appointments</h2>${up.length ? `<div class="cd-list">${up.map(apptRow).join('')}</div>` : '<p class="muted">Nothing coming up.</p>'}
+      const up = upcoming(), late = overdue();
+      view.innerHTML = `${up.length || late.length ? `<section class="card"><h2>Appointments</h2>${up.length ? `<div class="cd-list">${up.map(apptRow).join('')}</div>` : '<p class="muted">Nothing coming up.</p>'}
           ${late.length ? `<h3 class="cd-h3">Past, needs follow-up</h3><div class="cd-list">${late.map(apptRow).join('')}</div>` : ''}</section>` : ''}
-        <section class="card"><h2>Contacts${S.list.length ? ` (${S.list.length})` : ''}</h2>
-          ${S.list.length ? `<input type="search" id="cdSearch" placeholder="Search name, company, phone" aria-label="Search contacts" value="${esc(S.query)}"><div class="cd-list" id="cdContacts"></div>
-          <div class="cd-actions"><button class="ghost" type="button" id="cdCsv">Export to Excel (CSV)</button><button class="ghost" type="button" id="cdVcf">Export to phone contacts (vCard)</button></div>`
-          : '<p class="empty">No contacts yet. Add your first name card above.</p>'}
-          <p class="hint"><button class="link" type="button" data-go="me">Your details and alerts</button></p>
+        <section class="card" id="cdAdd">
+          <h2>Clients${S.list.length ? ` (${S.list.length})` : ''}</h2>
+          ${msgBox}
+          <div class="cd-actions cd-add"><button class="primary" type="button" id="cdTake">Scan name card</button><button class="ghost" type="button" id="cdChoose">Choose a photo</button><button class="ghost" type="button" id="cdType">Add by typing</button></div>
+          ${fileInputs}
+          ${S.list.length ? `<input type="search" id="cdSearch" placeholder="Search name, company, phone" aria-label="Search clients" value="${esc(S.query)}"><div class="cd-list" id="cdContacts"></div>`
+          : '<p class="empty">No clients yet. Scan a name card, or add one by typing.</p>'}
+          ${S.list.length ? `<div class="cd-more">${dotsBtn}<div class="cd-menu" id="cdMenu" role="menu" hidden><button type="button" role="menuitem" id="cdCsv">Export to Excel (CSV)</button><button type="button" role="menuitem" id="cdVcf">Export to phone contacts (vCard)</button></div></div>` : ''}
         </section>`;
+      wireMenu();
       $('#cdTake').onclick = () => $('#cdCamera').click();
       $('#cdChoose').onclick = () => $('#cdPick').click();
       $('#cdType').onclick = () => { S.draft = {}; go('check'); };
@@ -189,7 +205,7 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       const paint = () => {
         const q = S.query.toLowerCase();
         const hit = S.list.filter((c) => [c.name, c.company, c.phone, c.email].join(' ').toLowerCase().includes(q)).sort((a, b) => b.createdAt - a.createdAt);
-        $('#cdContacts').innerHTML = hit.map(contactRow).join('') || '<p class="muted">No contact matches.</p>';
+        $('#cdContacts').innerHTML = hit.map(contactRow).join('') || '<p class="muted">No client matches.</p>';
         view.querySelectorAll('#cdContacts [data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go, b.dataset.id); });
       };
       paint();
@@ -212,9 +228,9 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
     check() {
       const c = S.id ? contact(S.id) : S.draft;
       if (!c) return go('home');
-      view.innerHTML = page(S.id ? 'Edit contact' : 'Check the details', 'Correct anything that was read wrongly.',
+      view.innerHTML = page(S.id ? 'Edit client' : 'Check the details', 'Correct anything that was read wrongly.',
         `${c.warning ? `<p class="note warn">${esc(c.warning)}</p>` : ''}
-        ${c.photo ? `<div class="cd-photos"><img src="${photoUrl(c.photo)}" alt="Front of the name card">${c.back ? `<img src="${photoUrl(c.back)}" alt="Back of the name card">` : ''}</div>` : ''}
+        ${S.id ? '' : photosHtml(c)}
         ${!S.id && c.photo && !c.back ? '<button class="link" type="button" id="cdAddBack">+ Add the back of the card</button><input type="file" id="cdBack" accept="image/*" capture="environment" hidden>' : ''}
         <form class="cd-form">
           ${field('Name', 'name', c.name, 'required autocomplete="off"')}
@@ -223,8 +239,12 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           ${field('Mobile number', 'phone', c.phone, 'inputmode="tel" autocomplete="off"')}
           ${field('Email', 'email', c.email, 'autocomplete="off"', 'email')}
           <label class="f cd-wide">Notes<textarea name="notes" rows="2" placeholder="What they are interested in">${esc(c.notes)}</textarea></label>
-          <div class="cd-actions cd-wide"><button class="primary">${S.id ? 'Save changes' : 'Next: pick date and time'}</button></div>
-        </form>`);
+          <div class="cd-actions cd-wide">${S.id
+            ? `<button class="primary">Save changes</button><button class="ghost" type="button" data-go="contact" data-id="${esc(c.id)}">Cancel</button>`
+            : '<button class="primary" value="save">Save client</button><button class="ghost" value="book">Save and pick date and time</button>'}</div>
+        </form>
+        ${S.id && c.photo ? cardBtn : ''}`);
+      if ($('#cdPhoto')) $('#cdPhoto').onclick = () => showCard(c);
       const form = $('form');
       if ($('#cdAddBack')) {
         $('#cdAddBack').onclick = () => $('#cdBack').click();
@@ -232,6 +252,7 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       }
       form.onsubmit = async (e) => {
         e.preventDefault();
+        const toBook = !!(e.submitter && e.submitter.value === 'book');
         const kept = Object.assign({}, c); delete kept.warning;
         let next = Object.assign(kept, formData(form));
         if (!S.id) {
@@ -244,7 +265,7 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
         const isNew = !S.id;
         if (!(await save(next))) return;
         S.draft = null;
-        go(isNew ? 'book' : 'contact', next.id);
+        go(isNew && toBook ? 'book' : 'contact', next.id);                      // "Save client" opens the client; the other button goes on to the appointment
       };
     },
 
@@ -252,14 +273,18 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       const c = contact(S.id);
       if (!c) return go('home');
       const iso = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString();
-      const days = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getTime(); });
-      const times = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
+      const days = [1, 2, 3].map((n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getTime(); });
+      const times = ['11:00', '14:00', '16:00'];          // three of each, so nothing scrolls; the boxes under them take any other date or time
       view.innerHTML = page('Pick date and time', [c.name, c.company].filter(Boolean).join(' · '),
         `<form class="cd-form">
-          <div class="cd-chips cd-wide" id="cdDays">${days.map((ms, n) => `<button type="button" class="ghost" data-v="${iso(ms).slice(0, 10)}">${n === 0 ? 'Today' : n === 1 ? 'Tmrw' : esc(new Date(ms).toLocaleDateString('en-GB', { weekday: 'short' }))}<small>${esc(new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</small></button>`).join('')}</div>
-          ${field('Date', 'date', c.when ? iso(c.when).slice(0, 10) : '', `required min="${iso(Date.now()).slice(0, 10)}"`, 'date')}
-          ${field('Time', 'time', c.when ? iso(c.when).slice(11, 16) : '', 'required', 'time')}
-          <div class="cd-chips cd-wide" id="cdTimes">${times.map((t) => `<button type="button" class="ghost" data-v="${t}">${esc(fmtTime(new Date(`2000-01-01T${t}`).getTime()))}<small></small></button>`).join('')}</div>
+          <div class="cd-pick"><span class="cd-lbl">Date</span>
+            <div class="cd-chips" id="cdDays">${days.map((ms, n) => `<button type="button" class="ghost" data-v="${iso(ms).slice(0, 10)}">${n === 0 ? 'Tomorrow' : esc(new Date(ms).toLocaleDateString('en-GB', { weekday: 'short' }))}<small>${esc(new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</small></button>`).join('')}</div>
+            ${field('Or pick another date', 'date', c.when ? iso(c.when).slice(0, 10) : '', `required min="${iso(Date.now()).slice(0, 10)}"`, 'date').replace('class="f"', 'class="f cd-other"')}
+          </div>
+          <div class="cd-pick"><span class="cd-lbl">Time</span>
+            <div class="cd-chips" id="cdTimes">${times.map((t) => `<button type="button" class="ghost" data-v="${t}">${esc(fmtTime(new Date(`2000-01-01T${t}`).getTime()))}<small></small></button>`).join('')}</div>
+            ${field('Or pick another time', 'time', c.when ? iso(c.when).slice(11, 16) : '', 'required', 'time').replace('class="f"', 'class="f cd-other"')}
+          </div>
           <p class="note warn cd-wide" id="cdClash" hidden></p>
           <label class="f cd-wide">Venue<input type="text" name="place" value="${esc(c.place === undefined ? me().place : c.place)}" placeholder="Their office, our office, Google Meet…"></label>
           <div class="cd-actions cd-wide"><button class="primary">Confirm appointment</button><button class="link" type="button" data-go="send" data-id="${esc(c.id)}">No date yet, just send the introduction</button></div>
@@ -313,21 +338,29 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       const c = contact(S.id);
       if (!c) return go('home');
       const id = esc(c.id);
-      view.innerHTML = page(c.name || 'No name', [c.jobTitle, c.company].filter(Boolean).join(' · '),
-        `<p class="cd-lines">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, '').replace(/^\+0/, '0'))}">${esc(c.phone)}</a>` : ''}${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</p>
-        ${c.notes ? `<p class="cd-notes">${esc(c.notes)}</p>` : ''}
+      const row = (label, v, wide) => `<div class="cd-info${wide ? ' cd-wide' : ''}"><span class="cd-k">${label}</span><span class="cd-v">${v || '<span class="cd-none">Not added</span>'}</span></div>`;
+      view.innerHTML = page('Client details', '',
+        `<div class="cd-form cd-view">
+          ${row('Name', esc(c.name))}${row('Company', esc(c.company))}${row('Job title', esc(c.jobTitle))}
+          ${row('Mobile number', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, '').replace(/^\+0/, '0'))}">${esc(c.phone)}</a>` : '')}
+          ${row('Email', c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '')}
+          ${row('Notes', c.notes ? `<span class="cd-notes">${esc(c.notes)}</span>` : '', true)}
+        </div>
+        ${c.photo ? cardBtn : ''}
+        <h3 class="cd-h3">Appointment</h3>
         ${c.when ? `<p><b>${esc(fmtDate(c.when))}, ${esc(fmtTime(c.when))}</b>${c.place ? ` · ${esc(c.place)}` : ''}<br><span class="status ${c.done || c.sentAt ? 'ok' : 'warn'}">${c.done ? 'Met' : c.sentAt ? 'Message sent' : 'Message not sent'}</span></p>` : '<p class="muted">No appointment yet.</p>'}
         <div class="cd-actions">
           <button class="primary" type="button" data-go="book" data-id="${id}">${c.when ? 'Change date and time' : 'Make appointment'}</button>
           <button class="ghost" type="button" data-go="send" data-id="${id}">Message and calendar</button>
           ${c.when && !c.done ? '<button class="ghost" type="button" id="cdDone">Mark as met</button>' : ''}
-          <button class="ghost" type="button" data-go="check" data-id="${id}">Edit details</button>
         </div>
-        ${c.photo ? `<div class="cd-photos"><img src="${photoUrl(c.photo)}" alt="Front of the name card">${c.back ? `<img src="${photoUrl(c.back)}" alt="Back of the name card">` : ''}</div>` : ''}
-        <p class="hint"><button class="link cd-del" type="button" id="cdDel">Delete this contact</button></p>`);
+        <div class="cd-more">${dotsBtn}
+          <div class="cd-menu" id="cdMenu" role="menu" hidden><button type="button" role="menuitem" data-go="check" data-id="${id}">Edit details</button><button type="button" role="menuitem" class="cd-del" id="cdDel">Delete client</button></div></div>`);
+      wireMenu();
+      if ($('#cdPhoto')) $('#cdPhoto').onclick = () => showCard(c);
       if ($('#cdDone')) $('#cdDone').onclick = async () => { if (await save(Object.assign({}, c, { done: true }))) render(); };
       $('#cdDel').onclick = async () => {
-        if (!root.confirm(`Delete ${c.name || 'this contact'}? This cannot be undone.`)) return;
+        if (!root.confirm(`Delete ${c.name || 'this client'}? This cannot be undone.`)) return;
         try { await tx('readwrite', (s) => s.delete(c.id)); await load(); go('home'); } catch (e) { say('Could not delete: ' + ((e && e.message) || e)); }
       };
     },
@@ -339,6 +372,7 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
           ${field('Your name', 'name', p.name, 'required')}
           ${field('Your job title', 'title', p.title, 'placeholder="e.g. Sales Manager"')}
           ${field('Company', 'company', p.company)}
+          ${field('Your mobile number', 'phone', p.phone, 'inputmode="tel" autocomplete="off"')}
           ${field('Usual venue', 'place', p.place, 'placeholder="Optional"')}
           <label class="f cd-wide">Short company introduction<textarea name="intro" rows="3">${esc(p.intro)}</textarea></label>
           <div class="cd-actions cd-wide"><button class="primary">Save</button></div>
@@ -443,5 +477,14 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
   doc.addEventListener('visibilitychange', () => { if (!doc.hidden) tick(); });
   tick();
 
-  return Object.assign({ show, addFiles }, pure);
+  /* for the Home screen (js/hub.js): how many cards, and the meetings still to come */
+  async function stats() {
+    await load();
+    return { count: S.list.length, upcoming: upcoming().map((c) => ({ id: c.id, name: c.name, label: `${dayLabel(c.when)} ${fmtTime(c.when)}` })) };
+  }
+
+  /* for Settings (js/app.js): open "Your details and alerts" */
+  async function openMe() { await show(); S.screen = 'me'; S.id = null; render(); root.scrollTo(0, 0); }
+
+  return Object.assign({ show, addFiles, stats, openMe, profile: me }, pure);
 });
