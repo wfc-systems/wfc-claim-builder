@@ -153,7 +153,7 @@
   function paintMe() {
     const user = root.Auth && root.Auth.get(), name = (user && user.name) || '', email = (user && user.email) || '';
     const initials = (name ? name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('') : (email[0] || 'G')).toUpperCase();
-    const items = Array.from(doc.querySelectorAll('#acMenu [role=menuitem]')).filter((b) => !b.hidden);
+    const items = Array.from(doc.querySelectorAll('#acMenu [role=menuitem]')).filter((b) => !b.hidden && !b.classList.contains('theme-btn'));      // dark mode is the sun/moon button on a phone
     $('#viewMe').replaceChildren(
       h('h1', { class: 'hb-title' }, 'Me'),
       h('div', { class: 'card hb-card hb-me' }, h('span', { class: 'hb-av', 'aria-hidden': 'true' }, initials),

@@ -2011,7 +2011,7 @@
     try { list = (await Wallet.localAll(owner())).filter((r) => !r.removed); } catch (e) { return; }
     if (W.list.length) { const ids = new Set(list.map((r) => r.id)); W.list.forEach((r) => { if (!ids.has(r.id)) list.push(r); }); }      // receipts only in Drive, once listed
     const open = list.filter((r) => r.status !== 'claimed');
-    ['#walletCount', '#walletCount2'].forEach((id) => { $(id).textContent = open.length ? String(open.length) : ''; $(id).hidden = !open.length; });
+    ['#walletCount2'].forEach((id) => { $(id).textContent = open.length ? String(open.length) : ''; $(id).hidden = !open.length; });
     const mp = monthParts();
     const waiting = mp ? open.filter((r) => (r.month || Wallet.monthFor(r)) === mp.key && !S.other.some((o) => o.walletId === r.id)) : [];
     const hint = $('#walletHint');
@@ -2029,10 +2029,10 @@
   /* where it lives: a small camera in the header (any step), My receipts in the account menu, and one slim row in step 2 (Add your files) */
   function wireWallet() {
     if (!window.Wallet || !window.indexedDB) return;          // an old browser: none of it shows
-    ['#btnSnap', '#snapBar', '#btnWallet'].forEach((id) => { $(id).hidden = false; });
+    ['#btnSnap', '#snapBar'].forEach((id) => { $(id).hidden = false; });
     $('#btnSnap').addEventListener('click', openSnap); $('#btnSnap2').addEventListener('click', openSnap);
     $('#snapInput').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) onSnapped(f); });
-    $('#btnWallet').addEventListener('click', openWallet); $('#btnWallet2').addEventListener('click', openWallet);
+    $('#btnWallet2').addEventListener('click', openWallet);
     $('#walletAdd').addEventListener('click', walletAdd);
     $('#walletClose').addEventListener('click', () => $('#walletDlg').close());
   }
@@ -2306,8 +2306,8 @@
     });
     $('#btnClearAll').addEventListener('click', clearAll);
     $('#btnBuild').addEventListener('click', buildPack);
-    $('#btnSettings').addEventListener('click', openSettings);
-    $('#sProfile').addEventListener('click', () => { $('#dlg').close(); location.hash = '#/sales/cards'; setTimeout(() => { if (window.Cards) Cards.openMe(); }, 50); });
+    $('#btnSettings').addEventListener('click', () => { location.hash = '#/sales/cards'; setTimeout(() => { if (window.Cards) Cards.openMe(); }, 50); });      // the account menu's "Edit profile"; the old settings are on the admin page
+    window.FlowOpenSettings = openSettings;
     $('#sLocChange').addEventListener('click', changeFolder);
     $('#sLocForget').addEventListener('click', async () => { await Folder.forget(); refreshLoc(); });
     $('#sReset').addEventListener('click', () => { $('#sHol').value = TNG.DEFAULT_HOLIDAYS; });
@@ -2331,7 +2331,7 @@
     ['input', 'change'].forEach((ev) => document.addEventListener(ev, keepDraft));
     document.addEventListener('visibilitychange', () => { if (document.hidden && !S.restoring) Draft.flush(draftSnapshot); });
     window.addEventListener('pagehide', () => { if (!S.restoring) Draft.flush(draftSnapshot); });
-    $('#btnStartOver').addEventListener('click', startOver); $('#btnResumeStart').addEventListener('click', startOver);
+    $('#btnResumeStart').addEventListener('click', startOver);
     restoreDraft();
   }
 

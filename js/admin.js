@@ -33,6 +33,9 @@
          <h3>Daily limit for the whole team</h3>
          <label class="ad-f">Calls a day<input type="text" id="adLimit" inputmode="numeric" value="${esc((status.claude && status.claude.limit) || '')}" placeholder="e.g. 300"></label>
          <div class="ad-row"><button class="ghost" type="button" data-a="setlimit"${busy ? ' disabled' : ''}>Save limit</button></div>
+         <h3>Flow settings</h3>
+         <p class="ad-note">Save folder, email greeting and sign-off, receipt reading, public holidays, and the Google, Microsoft and dashboard connections.</p>
+         <div class="ad-row"><button class="ghost" type="button" data-a="settings">Open Flow settings</button></div>
          <h3>This device</h3>
          <p class="ad-note">A key of your own, for testing on this device only. It is not shared.</p>
          <div class="ad-row"><button class="ghost" type="button" data-a="device">Open the Claude panel</button></div>`;
@@ -62,6 +65,7 @@
       const n = Number((dlg.querySelector('#adLimit').value || '').replace(/D/g, '')); if (!(n > 0)) return say('Enter a number of calls a day.', true);
       run(async () => { status = await call('adminSetLimit', { limit: n }); say('Limit saved.', false); });
     },
+    settings: () => { dlg.close(); if (root.FlowOpenSettings) root.FlowOpenSettings(); },
     device: () => { dlg.close(); const b = doc.getElementById('btnAi'); if (b) b.click(); },
     lock: () => { code = ''; status = null; msg = ''; flag(false); dlg.close(); },
   };
