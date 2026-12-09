@@ -185,7 +185,7 @@ Use an empty string for anything that is not on the card or cannot be read. Neve
       view.innerHTML = `${up.length || late.length ? `<section class="card"><h2>Appointments</h2>${up.length ? `<div class="cd-list">${up.map(apptRow).join('')}</div>` : '<p class="muted">Nothing coming up.</p>'}
           ${late.length ? `<h3 class="cd-h3">Past, needs follow-up</h3><div class="cd-list">${late.map(apptRow).join('')}</div>` : ''}</section>` : ''}
         <section class="card" id="cdAdd">
-          <h2>Clients${S.list.length ? ` (${S.list.length})` : ''}${tip('A name card photo is sent to Claude to be read. Clients are saved only on this device.' + (root.matchMedia && root.matchMedia('(hover: none) and (pointer: coarse)').matches ? '' : ' You can also drop a photo here or press Ctrl + V.'))}</h2>
+          <h2>Clients${S.list.length ? ` (${S.list.length})` : ''}${tip('A name card photo is read by the app to fill in the details. Clients are saved only on this device.' + (root.matchMedia && root.matchMedia('(hover: none) and (pointer: coarse)').matches ? '' : ' You can also drop a photo here or press Ctrl + V.'))}</h2>
           ${msgBox}
           <div class="cd-actions cd-add"><button class="primary" type="button" id="cdTake">Scan name card</button><button class="ghost" type="button" id="cdChoose">Choose a photo</button><button class="ghost" type="button" id="cdType">Add by typing</button></div>
           ${fileInputs}

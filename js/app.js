@@ -50,6 +50,7 @@
   cfg.fromEmail = ''; cfg.toEmail = DEFAULTS.toEmail;      // ignore anything an earlier version saved
   const gmailClientId = () => String(cfg.gmailClientId || DEFAULTS.gmailClientId || '').trim();
   const dashApi = () => String(cfg.dashApi || DEFAULTS.dashApi || '').trim();
+  window.FlowDashApi = dashApi;                 // for the admin page (js/admin.js)
   // the demo launcher opens this page with ?dash=http://localhost:8787/api. Only a localhost address is accepted, so a link from someone else can never point claims at another server
   (function () {
     const q = new URLSearchParams(location.search).get('dash');
