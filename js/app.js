@@ -663,22 +663,32 @@
 
   /* ---------- the login page ---------- */
   const msClientId = () => String(cfg.msClientId || DEFAULTS.msClientId || '').trim();
-  function unlock() {
-    document.body.classList.remove('locked');
-    Hub.enter();
+  /* the name and picture letters in the account menu: the name in Your details first, else the account's */
+  function paintWho() {
     const email = S.user && S.user.email ? S.user.email : '';
-    const name = (S.user && S.user.name) || (email ? email.split('@')[0] : '');
-    const initials = name ? (email && !(S.user && S.user.name) ? name[0] : name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('')).toUpperCase() : 'G';
+    const given = ((window.Cards && Cards.profile && Cards.profile().name) || (S.user && S.user.name) || '').trim();
+    const name = given || (email ? email.split('@')[0] : '');
+    const initials = name ? (email && !given ? name[0] : name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('')).toUpperCase() : 'G';
     $('#who').hidden = false;
     $('#avatarText').textContent = $('#avatarText2').textContent = initials;
     $('#whoName').textContent = name || 'Guest';
     $('#whoEmail').textContent = email || 'Not signed in';
-    $('#btnSignOut span').textContent = email ? 'Sign out' : 'Sign in';
+  }
+  window.addEventListener('flow-profile', () => { if (S.user) paintWho(); });         // saved in Your details
+  window.addEventListener('flow-synced', () => { if (S.user) paintWho(); });          // changed on another device
+  function unlock() {
+    document.body.classList.remove('locked');
+    document.body.classList.toggle('is-free', !!(S.user && S.user.free));          // a freelancer: css/hub.css hides the claim buttons and reminders
+    Hub.enter();
+    paintWho();
+    $('#btnSignOut span').textContent = S.user && S.user.email ? 'Sign out' : 'Sign in';
     applyUser();
     window.FlowAuthLost = () => { try { sessionStorage.setItem('wfc-login-note', '1'); } catch (x) { /* no storage */ } Draft.flush(draftSnapshot); Auth.signOut(); location.reload(); };
     if (S.user && S.user.provider === 'account' && window.FlowSync) FlowSync.start();
     if (S.user && S.user.provider === 'account' && S.user.token && dashApi()) {
-      Accounts.me(dashApi(), S.user.token).catch((e) => {         // a kept session is checked quietly: if the account was turned off or the password changed, ask to sign in again
+      Accounts.me(dashApi(), S.user.token).then((r) => {          // the admin made this account a freelancer's, or WFC staff: show the right app
+        if (!!(r.user && r.user.free) !== !!S.user.free) { Draft.flush(draftSnapshot); Auth.setFree(!!r.user.free); location.reload(); }
+      }, (e) => {         // a kept session is checked quietly: if the account was turned off or the password changed, ask to sign in again
         if (e && e.code === 401) { try { sessionStorage.setItem('wfc-login-note', '1'); } catch (x) { /* no storage */ } Draft.flush(draftSnapshot); Auth.signOut(); location.reload(); }
       });         // offline or a hiccup: nothing happens, the person keeps working
     }
@@ -707,7 +717,7 @@
       try {
         const r = await Accounts.login(api, email, pw);
         $('#loginPw').value = '';
-        done({ provider: 'account', email: r.user.email, name: r.user.name, token: r.token });
+        done({ provider: 'account', email: r.user.email, name: r.user.name, token: r.token, free: !!r.user.free });
       } catch (err) {
         const t = String((err && err.message) || err); msg(t.charAt(0).toUpperCase() + t.slice(1), true);
       }
@@ -1679,15 +1689,19 @@
   }
 
   let curView = 'claim';
-  // v: 'home' | 'apps' | 'me' (painted by js/hub.js) or a function: 'claim' | 'leave' | 'cards' | 'quotes'. Go through Hub.go('hr/claim') etc. so the address and the Back button follow.
+  // v: 'home' | 'apps' | 'me' (painted by js/hub.js) or a function: 'claim' | 'leave' | 'cards' | 'quotes' | 'projects' | 'appts' | 'todo'. Go through Hub.go('hr/claim') etc. so the address and the Back button follow.
   function showView(v) {
     curView = v;
-    [['home', '#viewHome'], ['apps', '#viewApps'], ['me', '#viewMe'], ['claim', '#viewClaim'], ['leave', '#viewLeave'], ['cards', '#viewCards'], ['quotes', '#viewQuotes']].forEach(([k, id]) => { $(id).hidden = v !== k; });
+    [['home', '#viewHome'], ['apps', '#viewApps'], ['me', '#viewMe'], ['claim', '#viewClaim'], ['leave', '#viewLeave'], ['cards', '#viewCards'], ['quotes', '#viewQuotes'], ['projects', '#viewProjects'], ['appts', '#viewAppts'], ['todo', '#viewTodo']].forEach(([k, id]) => { $(id).hidden = (v === 'profile' ? 'cards' : v) !== k; });          // Your details is drawn by js/cards.js
     $('#stepper').hidden = v !== 'claim';           // the 1-2-3-4 bar belongs to the claim only
     if (v === 'leave') { syncLeaveDefaults(); markNeededLeave(); }
     else if (v === 'claim') { applyUser(); $('#toEmail').value = cfg.toEmail; renderSteps(); }
     else if (v === 'cards' && window.Cards) Cards.show();
+    else if (v === 'profile' && window.Cards) Cards.openMe();
     else if (v === 'quotes' && window.Quotes) Quotes.show();
+    else if (v === 'projects' && window.Projects) Projects.show();
+    else if (v === 'appts' && window.Appts) Appts.show();
+    else if (v === 'todo' && window.Todos) Todos.show();
   }
 
   /* ---------- email panel ---------- */
@@ -2202,7 +2216,10 @@
     const bar = $('#remindBar');
     const t = window.Remind && Remind.needsNudge();
     if (!t || document.body.classList.contains('locked')) { bar.hidden = true; return; }
-    $('#remindText').textContent = t.daysLeft <= 0 ? `Last day for ${t.label} claims.` : `${t.label} claims are open until ${t.due.replace(' ', ' ')} (${t.daysLeft} day${t.daysLeft > 1 ? 's' : ''} left).`;
+    const n = t.daysLeft, due = t.due.replace(' ', '\u00a0');          // '15 December' stays on one line
+    $('#remindHead').textContent = n <= 0 ? `Last day for your ${t.label} claim` : `${t.label} claim due in ${n} day${n === 1 ? '' : 's'}`;
+    $('#remindText').textContent = n <= 0 ? 'Send it today. It takes about 5 minutes.' : `Claims are open until ${due}.`;
+    bar.classList.toggle('urgent', n <= 2);          // red in the last two days
     bar.hidden = false;
     const st = remindReady ? await Remind.state() : '';
     $('#btnRemindOn').hidden = !(st === 'off' || st === 'needs-install');
@@ -2249,6 +2266,7 @@
     $('#btnRemind').addEventListener('click', showRemind);
     $('#btnRemindOn').addEventListener('click', showRemind);
     $('#btnRemindLater').addEventListener('click', () => { Remind.snoozeToday(); paintRemindBar(); });
+    $('#btnRemindGo').addEventListener('click', () => Hub.go('hr/claim'));
     paintRemindBar();
   }
   const remindServerReady = (j) => { remindReady = !!(j && j.remind); if (window.Remind) { $('#btnRemind').hidden = !remindReady; paintRemindBar(); } };
@@ -2313,7 +2331,7 @@
     });
     $('#btnClearAll').addEventListener('click', clearAll);
     $('#btnBuild').addEventListener('click', buildPack);
-    $('#btnSettings').addEventListener('click', () => { location.hash = '#/sales/cards'; setTimeout(() => { if (window.Cards) Cards.openMe(); }, 50); });      // the account menu's "Edit profile"; the old settings are on the admin page
+    $('#btnSettings').addEventListener('click', () => { location.hash = '#/me/profile'; });      // the account menu's "Edit profile"; the old settings are on the admin page
     // the old settings dialog is in no menu (the admin looks after it): the address #/settings opens it, and the address goes back to where the person was
     let before = location.hash && location.hash !== '#/settings' ? location.hash : '#/home';
     const settingsRoute = () => { if (location.hash === '#/settings') { location.hash = before; if (S.user) openSettings(); } else if (location.hash) before = location.hash; };

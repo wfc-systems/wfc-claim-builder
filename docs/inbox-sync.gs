@@ -1,8 +1,8 @@
 /* WFC Claims inbox: keeps each staff member's clients, quotations and profile the same on every device they sign in on (Flow's sync).
    Added to the inbox's Code.gs. Needs docs/inbox-accounts.gs (it checks the sign-in session with accCheck_).
 
-   In route_, add to `known`:   sync: sync_, syncPhotoPut: syncPhotoPut_, syncPhotoGet: syncPhotoGet_
-   and to OPEN_ACTIONS:         sync: 1, syncPhotoPut: 1, syncPhotoGet: 1          (they check the session token themselves)
+   In route_, add to `known`:   sync: sync_, syncPing: syncPing_, syncPhotoPut: syncPhotoPut_, syncPhotoGet: syncPhotoGet_
+   and to OPEN_ACTIONS:         sync: 1, syncPing: 1, syncPhotoPut: 1, syncPhotoGet: 1          (they check the session token themselves)
 
    Where things are kept (the marketing account's Drive, script property FLOW_FOLDER_ID):
      Flow data / <email> / data.json          every item of that person, with the time it was last changed (and a "deleted" mark for removed ones)
@@ -14,11 +14,19 @@ var FLOW_COLLS = { quotes: 1, qclients: 1, qsettings: 1, profile: 1, contacts: 1
 var FLOW_MAX_DOC = 400000;            // characters for one item
 var FLOW_MAX_ITEMS = 3000;            // items in one request
 
-function flowFolder_(props, email) {
+function flowRoot_(props) {
   var rootId = props.getProperty('FLOW_FOLDER_ID'), root = null;
   if (rootId) { try { root = DriveApp.getFolderById(rootId); } catch (e) { root = null; } }
   if (!root) { root = DriveApp.createFolder('Flow data'); props.setProperty('FLOW_FOLDER_ID', root.getId()); }
-  var it = root.getFoldersByName(email);
+  return root;
+}
+/* one shared file in Flow data (projects.json, appointments.json, todos.json), made empty the first time */
+function flowFile_(props, name) {
+  var root = flowRoot_(props), it = root.getFilesByName(name);
+  return it.hasNext() ? it.next() : root.createFile(name, '{"items":{}}', 'application/json');
+}
+function flowFolder_(props, email) {
+  var root = flowRoot_(props), it = root.getFoldersByName(email);
   return it.hasNext() ? it.next() : root.createFolder(email);
 }
 function flowPhotoDrop_(folder, id, which) {
@@ -74,8 +82,44 @@ function sync_(b) {
       });
       pull[c] = out;
     });
-    return { ok: true, cursor: now, serverNow: now, pull: pull };
+    var ver = 0;                                                      // the time of the newest change in this person's data: "has anything changed?" is a comparison of two numbers
+    Object.keys(data.items).forEach(function (c) { var h = data.items[c]; Object.keys(h).forEach(function (u) { if (h[u].sat > ver) ver = h[u].sat; }); });
+    CacheService.getScriptCache().put('flowver:' + s.email, String(ver), 21600);
+    return { ok: true, cursor: now, serverNow: now, pull: pull, ver: String(ver) };
   });
+}
+
+/* b: { token } -> { ok, ver }   "has anything changed?", asked every few seconds by every open Flow.
+   It reads only the cache: no Drive, no script properties (those have a daily limit that the claims inbox shares), no lock. The session is checked
+   with the secret and the account's state kept in the cache (the account state for a minute, so a turned-off account stops pinging within a minute;
+   the full sync, which does the real check, refuses it at once). ver '' = the cache was emptied: the device then does a full sync, which fills it again. */
+function accFastEmail_(cache, token) {
+  var again = function () { return fail_('Please sign in again.', 401); };
+  var parts = String(token || '').split('.');
+  if (parts.length !== 2) throw again();
+  var p;
+  try { p = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString(); } catch (e) { throw again(); }
+  var secret = cache.get('flow-secret');
+  if (!secret) {
+    secret = PropertiesService.getScriptProperties().getProperty('SESSION_SECRET');
+    if (!secret) throw again();
+    cache.put('flow-secret', secret, 21600);
+  }
+  if (Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p, secret)) !== parts[1]) throw again();
+  var f = p.split('|');
+  if (Number(f[1]) < Date.now()) throw again();
+  var st = cache.get('flow-acc:' + f[0]);
+  if (st == null) {
+    var a = accGet_(PropertiesService.getScriptProperties(), f[0]);
+    st = a ? a.status + '|' + (a.tv || 1) : 'none';
+    cache.put('flow-acc:' + f[0], st, 60);
+  }
+  if (st !== 'active|' + Number(f[2])) throw again();
+  return f[0];
+}
+function syncPing_(b) {
+  var cache = CacheService.getScriptCache(), email = accFastEmail_(cache, b.token), v = cache.get('flowver:' + email);
+  return { ok: true, ver: v == null ? '' : v, inv: cache.get('flowinv:' + email) || '', todo: cache.get('flowtodo:' + email) || '', proj: cache.get('flowproj:' + email) || '' };          // the last change to this person's appointments, to-do list and projects
 }
 
 function flowPhotoArgs_(b) {
