@@ -90,4 +90,28 @@ assert.strictEqual(P.logText({ k: 'task', what: 'done', title: 'Send plan' }), '
 assert.strictEqual(P.logText({ k: 'task', what: 'ticked', title: 'Measure the door' }), 'ticked: Measure the door');
 assert.strictEqual(P.logText({ k: 'something new' }), 'made a change', 'an entry from a newer inbox still reads');
 
+/* ---------- the developer pulse ---------- */
+const DAY = 864e5;
+assert.strictEqual(P.pulseLine(null, now).kind, 'none', 'no repo data yet');
+assert.strictEqual(P.pulseLine({ err: 'Repo not found.' }, now).kind, 'err');
+assert.strictEqual(P.pulseLine({ last: 0, people: [] }, now).kind, 'quiet', 'an empty repo reads as quiet');
+const quiet = P.pulseLine({ last: now - 6 * DAY, people: [{ who: 'xun', last: now - 6 * DAY, week: 0 }] }, now);
+assert.strictEqual(quiet.kind, 'quiet');
+assert.strictEqual(quiet.text, 'No code movement for 6 days');
+const fresh = P.pulseLine({ last: now - 3 * H, people: [{ who: 'xun', last: now - 3 * H, week: 4 }, { who: 'ed', last: now - 2 * DAY, week: 1 }], prs: [{ title: 'Hero section', state: 'merged', who: 'xun', at: now - DAY }] }, now);
+assert.strictEqual(fresh.kind, 'ok');
+assert.strictEqual(fresh.text, 'Code moved 3 hours ago');
+assert.deepStrictEqual(fresh.who, ['xun · 4 this week', 'ed · 1 this week']);
+assert.strictEqual(fresh.pr, 'Pull request merged by xun: Hero section');
+assert.strictEqual(P.pulseLine({ last: now - 30 * H, people: [], prs: [{ title: 'Old', state: 'open', who: 'ed', at: now - 9 * DAY }] }, now).pr, '', 'a stale pull request is not news');
+// the repo going quiet makes ONE notice, to WFC only, and only on the change
+const pulseProj = [mk({ tasks: [] })];
+const pd = (lastAgoDays, extra) => Object.assign({ me: 'me', projects: pulseProj, pulse: { p1: { last: now - lastAgoDays * DAY } } }, extra);
+const pulseNews = (a, b) => P.news(a, b, nm2, now).map((n) => n.text);
+assert.deepStrictEqual(pulseNews(pd(1), pd(6)), ['No code movement: AMR']);
+assert.deepStrictEqual(pulseNews(pd(6), pd(7)), [], 'already quiet: said once, not every day');
+assert.deepStrictEqual(pulseNews(pd(6), pd(0)), [], 'movement again is visible on the page, not a notice');
+assert.deepStrictEqual(pulseNews(pd(1), pd(6, { free: true })), [], 'freelancers never get the quiet flag');
+assert.deepStrictEqual(pulseNews({ me: 'me', projects: pulseProj }, pd(6)), [], 'first sight of a quiet repo is not a change');
+
 console.log('projects tests passed');

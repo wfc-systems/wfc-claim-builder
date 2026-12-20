@@ -93,9 +93,25 @@
     return Object.assign({}, d, { projects: was ? d.projects.map((o) => (o === was ? p : o)) : d.projects.concat(p) });
   }
 
+  /* the developer pulse: what the project's GitHub repo says (fetched by docs/inbox-projects.gs ghFetch_, WFC only) */
+  const QUIET_DAYS = 5;
+  const agoText = (ms, now) => { const h = Math.floor((now - ms) / 36e5), d = Math.floor(h / 24); return h < 1 ? 'in the last hour' : h < 24 ? `${h} hour${h === 1 ? '' : 's'} ago` : d === 1 ? 'yesterday' : `${d} days ago`; };
+  function pulseLine(info, now) {          // -> { kind: 'none' | 'err' | 'quiet' | 'ok', text, who: [..], pr }
+    if (!info) return { kind: 'none' };
+    if (info.err) return { kind: 'err', text: info.err };
+    if (!info.last) return { kind: 'quiet', text: 'Nothing pushed to this repo yet' };
+    const days = Math.floor((now - info.last) / DAY);
+    if (days >= QUIET_DAYS) return { kind: 'quiet', text: `No code movement for ${days} days` };
+    const pr = (info.prs || [])[0];
+    return { kind: 'ok', text: `Code moved ${agoText(info.last, now)}`,
+      who: (info.people || []).slice(0, 3).map((x) => `${x.who} · ${x.week} this week`),
+      pr: pr && now - pr.at < 7 * DAY ? `Pull request ${pr.state === 'merged' ? 'merged' : pr.state}${pr.who ? ` by ${pr.who}` : ''}: ${pr.title}` : '' };
+  }
+  const isQuiet = (info, now) => !!(info && !info.err && info.last && now - info.last >= QUIET_DAYS * DAY);
+
   /* what others did since the last list, on the projects I am part of -> [{ pid, tid?, talk?, text }] */
-  function news(before, d, nameOf) {
-    const me = d.me, n = nameOf || ((e) => e), out = [];
+  function news(before, d, nameOf, now) {
+    const me = d.me, n = nameOf || ((e) => e), out = [], at = now || Date.now();
     d.projects.filter((p) => involved(p, me)).forEach((p) => {
       const was = before.projects.find((o) => o.id === p.id);
       if (p.people.includes(me) && !(was && was.people.includes(me)) && p.updatedBy !== me) out.push({ pid: p.id, text: `${n(p.updatedBy)} added you to a project: ${p.name}` });
@@ -109,6 +125,11 @@
         if (old && t.status === 'Done' && old.status !== 'Done' && p.updatedBy !== me && !allDone) out.push({ pid: p.id, tid: t.id, text: `Task finished: ${t.title}` });
       });
       if (allDone) out.push({ pid: p.id, text: `Every task is done: ${p.name}` });
+    });
+    // the repo went quiet since the last look: one line to WFC, nobody is blamed by a robot in front of others
+    if (!d.free && d.pulse) Object.keys(d.pulse).forEach((pid) => {
+      const p = d.projects.find((q) => q.id === pid);
+      if (p && isQuiet(d.pulse[pid], at) && before.pulse && before.pulse[pid] && !isQuiet(before.pulse[pid], at)) out.push({ pid, text: `No code movement: ${p.name}` });
     });
     return out;
   }
@@ -158,7 +179,7 @@
     return out.slice(0, max || 6);
   }
 
-  const pure = { STATUS, meetings, summary, order, dueText, alerts, apply, news, logText, aiBody, aiTasks };
+  const pure = { STATUS, meetings, summary, order, dueText, alerts, apply, news, logText, aiBody, aiTasks, pulseLine };
   if (!root.document) return pure;
 
   /* ================= in the browser ================= */
@@ -280,7 +301,7 @@
           ${d.free ? '' : `<div class="pj-more"><button type="button" class="cd-dots" data-a="menu" aria-haspopup="menu" aria-expanded="false" aria-label="More for this project">${dots}</button><div class="cd-menu" role="menu" hidden>
             ${d.canEdit ? '<button type="button" role="menuitem" data-a="edit">Edit details</button>' : ''}
             <button type="button" role="menuitem" data-a="log">Activity log</button>${d.canEdit ? '<button type="button" role="menuitem" class="cd-del" data-a="delete">Delete project</button>' : ''}</div></div>`}</div>
-        <div id="pjMeet"></div><div class="pj-chips" id="pjPeople"></div>
+        <div id="pjMeet"></div><div class="pj-chips" id="pjPeople"></div><div id="pjPulse"></div>
         <div class="pj-cols">
           <section aria-labelledby="pjRh"><h3 class="cd-h3" id="pjRh">Remarks</h3>
             <form id="pjNote"><textarea name="text" rows="2" maxlength="5000" placeholder="What the client said, what was decided" aria-label="New remark"></textarea><button class="primary" type="submit">Add remark</button></form><div id="pjNotes"></div></section>
@@ -305,6 +326,8 @@
     swap($('#pjSub'), `${p.client ? `<span class="pj-client">${building}${esc(p.client)}</span>` : ''}${pill(p.status)}`);
     swap($('#pjMeet'), m || !d.free ? meetCard(p, m) : '');
     swap($('#pjPeople'), `${people.map((x) => `<span class="pj-chip">${face(x)}${esc(x.name || x.email)}${tag(x)}</span>`).join('')}${d.canEdit ? '<button type="button" class="pj-chip pj-addp" data-a="people" data-k="addp">+ People</button>' : ''}`);
+    const pi = !d.free && p.repo ? pulseLine((d.pulse || {})[p.id], Date.now()) : { kind: 'none' };
+    swap($('#pjPulse'), pi.kind === 'none' ? '' : `<div class="pj-pulse${pi.kind === 'quiet' ? ' quiet' : ''}"><b>${esc(pi.text)}</b>${(pi.who || []).map((w) => `<span>${esc(w)}</span>`).join('')}${pi.pr ? `<span class="pp-pr">${esc(pi.pr)}</span>` : ''}</div>`);
     const notes = p.notes.slice().reverse();
     swap($('#pjNotes'), notes.length ? `<ol class="pj-notes pj-short">${noteList(notes.slice(0, 3))}</ol><button class="ghost pj-all" type="button" data-a="notes" data-k="notes">All remarks (${notes.length})</button>` : '<p class="pj-empty">Nothing written yet.</p>');
     $('#pjNotes').querySelectorAll('.nt-text').forEach((t) => { const b = t.parentNode.querySelector('.nt-more'); b.hidden = !t.classList.contains('open') && t.scrollHeight <= t.clientHeight + 2; });          // Show more only where something is hidden
@@ -388,9 +411,12 @@
     });
   }
   function editSheet(p) {
-    onSubmit(sheet('Edit details', `<form class="sheetbody">${nameFields(p)}${actions('Save')}</form>`), (f) => {
+    onSubmit(sheet('Edit details', `<form class="sheetbody">${nameFields(p)}
+      <label class="f">GitHub repo<small class="fhint">Shows the developer pulse on this project. Written owner/name; leave empty for none.</small><input type="text" name="repo" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="wfc-systems/wfc-claim-builder" value="${esc(p.repo || '')}"></label>${actions('Save')}</form>`), (f) => {
       const n = named(f); if (!n) return false;
-      send({ action: 'projectSave', project: Object.assign({ id: p.id }, n) }); return true;
+      const repo = f.elements.repo.value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/+$/, '');          // a pasted GitHub link becomes owner/name
+      if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) { say('The repo is written owner/name, for example wfc-systems/wfc-claim-builder.'); return false; }
+      send({ action: 'projectSave', project: Object.assign({ id: p.id, repo }, n) }); return true;
     });
   }
   function peopleSheet(p) {
