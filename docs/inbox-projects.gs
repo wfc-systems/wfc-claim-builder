@@ -5,7 +5,7 @@
    and to OPEN_ACTIONS:         the same seven, each ": 1"     (they check the session token themselves)
 
    Where things are kept: one file, Flow data / projects.json = { items: { <id>: project } }.
-   project = { id, name, client, status, people: [email], tasks: [task], notes: [{ id, t, by, text }] (the remarks), meetings: { <appointment id>: { when, title } },
+   project = { id, name, client, status, repo ('owner/name' on GitHub, for the developer pulse, optional), people: [email], tasks: [task], notes: [{ id, t, by, text }] (the remarks), meetings: { <appointment id>: { when, title } },
                log: [entry] (the activity log), created, createdBy, updated, updatedBy }
    task    = { id, title, notes (the description), list: [{ id, text, done }] (the checklist), who, whoBy, got (they saw it), due, status, doneAt,
                talk: [{ id, t, by, text, issue, solved }] (comments and issues), seen: { email: when they last read the comments }, by, created }
@@ -67,6 +67,45 @@ function projMeeting_(props, a, s, accounts) {
   if (a.cancelled || !was || was.when !== a.when) projLog_(p, s.email, { k: 'meeting', from: was ? was.when : null, to: a.cancelled ? null : a.when });
   file.setContent(JSON.stringify(data));
   apptNotify_(projReaders_(p, accounts), 'flowproj:');
+}
+
+/* ---------- the developer pulse: what moved in a project's GitHub repo, read-only ----------
+   A project with a repo ('owner/name') shows WFC staff the last code change per person, this week's counts and the latest pull requests.
+   Fetched straight from GitHub's public API, at most ONE repo per call (the stalest), kept 10 minutes, so no screen ever waits on GitHub twice.
+   A fine-grained read-only token in script property GITHUB_TOKEN lets it see private repos; without one, only public repos answer.
+   GitHub allows 5,000 calls an hour with a token (60 without); this uses a handful. Never writes anything anywhere. */
+var GH_KEEP_S = 600, GH_WEEK_MS = 7 * 864e5;
+function ghPulse_(list) {
+  var cache = CacheService.getScriptCache(), out = {}, fetched = false;
+  list.forEach(function (p) {
+    if (!p.repo) return;
+    var k = 'ghpulse:' + p.repo, have = cache.get(k);
+    if (!have && !fetched && typeof UrlFetchApp !== 'undefined') { fetched = true; have = JSON.stringify(ghFetch_(p.repo)); cache.put(k, have, GH_KEEP_S); }
+    if (have) try { out[p.id] = JSON.parse(have); } catch (e) { /* a bad cache entry ages out by itself */ }
+  });
+  return out;
+}
+function ghFetch_(repo) {
+  try {
+    var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+    var opt = { muteHttpExceptions: true, headers: token ? { Authorization: 'Bearer ' + token } : {} };
+    var r = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/commits?per_page=30', opt);
+    if (r.getResponseCode() !== 200) return { t: Date.now(), err: r.getResponseCode() === 404 ? 'Repo not found. A private repo needs a GitHub key in the inbox.' : 'GitHub did not answer (HTTP ' + r.getResponseCode() + ').' };
+    var week = Date.now() - GH_WEEK_MS, by = {}, order = [], last = 0;
+    JSON.parse(r.getContentText()).forEach(function (c) {
+      var who = (c.author && c.author.login) || (c.commit && c.commit.author && c.commit.author.name) || '?';
+      var t = new Date((c.commit && c.commit.author && c.commit.author.date) || 0).getTime();
+      if (!by[who]) { by[who] = { who: String(who).slice(0, 40), last: 0, week: 0 }; order.push(who); }
+      if (t > by[who].last) by[who].last = t;
+      if (t > week) by[who].week++;
+      if (t > last) last = t;
+    });
+    var prs = [], r2 = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/pulls?state=all&sort=updated&direction=desc&per_page=5', opt);
+    if (r2.getResponseCode() === 200) prs = JSON.parse(r2.getContentText()).slice(0, 3).map(function (q) {
+      return { title: String(q.title || '').slice(0, 120), state: q.merged_at ? 'merged' : q.state, who: (q.user && q.user.login) || '', at: new Date(q.merged_at || q.updated_at || 0).getTime() };
+    });
+    return { t: Date.now(), last: last, people: order.map(function (w) { return by[w]; }).sort(function (a, b) { return b.last - a.last; }).slice(0, 5), prs: prs };
+  } catch (e) { return { t: Date.now(), err: 'GitHub could not be reached.' }; }
 }
 
 /* one change to a task (or a new one) */
@@ -133,7 +172,8 @@ function projTask_(p, b, me, free, known) {
       { action: 'projectNote', id, note: { id, text } } | { id, drop: noteId }     everyone on it; only the writer takes a remark back
       { action: 'projectTask', id, op, ... }                                       everyone on it, see projTask_
       { action: 'projectLog', id } -> { ok, log }                                  WFC only: the activity log
-   -> { ok, me, free, canEdit, projects: [what this person may see, without the log], people: [{ email, name, free? }] } */
+   -> { ok, me, free, canEdit, projects: [what this person may see, without the log], people: [{ email, name, free? }],
+        pulse: { <project id>: { t, last, people: [{ who, last, week }], prs: [{ title, state, who, at }] } | { t, err } } (WFC only, {} for freelancers) } */
 function projects_(b) {
   var props = PropertiesService.getScriptProperties(), s = accCheck_(props, b.token), me = s.email, free = s.a.kind === 'freelance', canEdit = !free && s.a.pm !== false;
   if ((b.action === 'projectSave' || b.action === 'projectDelete') && !canEdit) throw fail_('Only a WFC project manager can do that.', 403);
@@ -165,6 +205,11 @@ function projects_(b) {
         p.people = people.slice(0, 200);
         if (added.length || removed.length) projLog_(p, me, { k: 'people', added: added, removed: removed });
       }
+      if (x.repo != null) {                                                      // the developer pulse (a read-only GitHub check) hangs off this
+        var repo = String(x.repo).trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/+$/, '');
+        if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw fail_('The repo is written owner/name, for example wfc-systems/wfc-claim-builder.');
+        if (repo !== (p.repo || '')) { p.repo = repo; projLog_(p, me, { k: 'edit', fields: ['GitHub repo'] }); }
+      }
       if (x.status != null && PROJ_STATUS.indexOf(x.status) >= 0) { if (isNew) p.status = x.status; else projMove_(p, x.status, me); }
       if (x.meeting !== undefined) p.meeting = Number(x.meeting) || null;        // an older page
       data.items[id] = p;
@@ -193,7 +238,7 @@ function projects_(b) {
     }
     var list = Object.keys(data.items).map(function (k) { return data.items[k]; }).filter(sees), shared = [];
     list.forEach(function (q) { shared = shared.concat(q.people); });
-    return { ok: true, me: me, free: free, canEdit: canEdit, people: flowPeople_(accounts, s, shared),
+    return { ok: true, me: me, free: free, canEdit: canEdit, people: flowPeople_(accounts, s, shared), pulse: free ? {} : ghPulse_(list),
       projects: list.map(function (q) { var c = {}; Object.keys(q).forEach(function (k) { if (k !== 'log') c[k] = q[k]; }); return c; }) };
   });
 }
